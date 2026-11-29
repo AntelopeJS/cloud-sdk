@@ -15,7 +15,7 @@ paths:
         Creates a project with its production environment and, from a repository, its first service.
 
         A client that may lose the answer sends an `Idempotency-Key` and retries with the same key and
-        the same request: the same `slug`, `region`, `repository` and `branch`. Once the first create
+        the same request: the same `slug`, `region`, `repository`, `branch`, `rootPath` and `dockerfilePath`. Once the first create
         finished, the retry answers 200 with the project that key created, as a fresh create would:
         its `projectId`, current `slug` and `region`, and the original `environmentId` and
         `serviceId`. No second project is created, and the replay needs no GitHub call and no room
@@ -48,7 +48,7 @@ paths:
             application/json:
               schema: { $ref: './cloud.openapi.yaml#/components/schemas/CreatedProject' }
         '400':
-          description: '`cloud.errors.projects.invalid_idempotency_key`: the `Idempotency-Key` is empty, longer than 255 characters, or holds a character outside 0x21-0x7E.'
+          description: '`cloud.errors.projects.invalid_idempotency_key`: the `Idempotency-Key` is empty, longer than 255 characters, or holds a character outside 0x21-0x7E. `cloud.errors.projects.invalid_source`: a `rootPath` or `dockerfilePath` without a `repository`. `cloud.errors.settings.invalid_root_path`, `cloud.errors.settings.invalid_dockerfile_path`: a path outside the repository-path rule.'
           content:
             application/json:
               schema: { $ref: './cloud.openapi.yaml#/components/schemas/Error' }
@@ -58,7 +58,7 @@ paths:
             application/json:
               schema: { $ref: './cloud.openapi.yaml#/components/schemas/Error' }
         '422':
-          description: '`cloud.errors.projects.idempotency_key_reused`: the same member''s `Idempotency-Key` already created a project from a request with a different `slug`, `region`, `repository` or `branch`.'
+          description: '`cloud.errors.projects.idempotency_key_reused`: the same member''s `Idempotency-Key` already created a project from a request with a different `slug`, `region`, `repository`, `branch`, `rootPath` or `dockerfilePath`.'
           content:
             application/json:
               schema: { $ref: './cloud.openapi.yaml#/components/schemas/Error' }

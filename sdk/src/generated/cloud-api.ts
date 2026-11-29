@@ -81,7 +81,7 @@ export interface paths {
          * @description Creates a project with its production environment and, from a repository, its first service.
          *
          *     A client that may lose the answer sends an `Idempotency-Key` and retries with the same key and
-         *     the same request: the same `slug`, `region`, `repository` and `branch`. Once the first create
+         *     the same request: the same `slug`, `region`, `repository`, `branch`, `rootPath` and `dockerfilePath`. Once the first create
          *     finished, the retry answers 200 with the project that key created, as a fresh create would:
          *     its `projectId`, current `slug` and `region`, and the original `environmentId` and
          *     `serviceId`. No second project is created, and the replay needs no GitHub call and no room
@@ -881,6 +881,22 @@ export interface components {
             repository?: string;
             /** @description Branch the environment tracks */
             branch?: string;
+            /**
+             * @description The folder of the repository the first service builds from, such as `apps/web`, as
+             *     `RootPath` defines it. Stored with the service before anything builds, so its first
+             *     build already starts from that folder. Null, blank or absent: the repository root.
+             *     Sent without `repository`, the request answers 400 `cloud.errors.projects.invalid_source`;
+             *     a path outside the rule answers 400 `cloud.errors.settings.invalid_root_path`.
+             */
+            rootPath?: string | null;
+            /**
+             * @description The Dockerfile that builds the first service, such as `apps/api/Dockerfile`, as
+             *     `DockerfilePath` defines it: relative to the repository, not to `rootPath`. Null,
+             *     blank or absent: the root folder's `Dockerfile`, else a recipe. Sent without
+             *     `repository`, the request answers 400 `cloud.errors.projects.invalid_source`; a path
+             *     outside the rule answers 400 `cloud.errors.settings.invalid_dockerfile_path`.
+             */
+            dockerfilePath?: string | null;
         };
         CreatedProject: {
             projectId: string;
@@ -1574,7 +1590,7 @@ export interface operations {
                     "application/json": components["schemas"]["CreatedProject"];
                 };
             };
-            /** @description `cloud.errors.projects.invalid_idempotency_key`: the `Idempotency-Key` is empty, longer than 255 characters, or holds a character outside 0x21-0x7E. */
+            /** @description `cloud.errors.projects.invalid_idempotency_key`: the `Idempotency-Key` is empty, longer than 255 characters, or holds a character outside 0x21-0x7E. `cloud.errors.projects.invalid_source`: a `rootPath` or `dockerfilePath` without a `repository`. `cloud.errors.settings.invalid_root_path`, `cloud.errors.settings.invalid_dockerfile_path`: a path outside the repository-path rule. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1592,7 +1608,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `cloud.errors.projects.idempotency_key_reused`: the same member's `Idempotency-Key` already created a project from a request with a different `slug`, `region`, `repository` or `branch`. */
+            /** @description `cloud.errors.projects.idempotency_key_reused`: the same member's `Idempotency-Key` already created a project from a request with a different `slug`, `region`, `repository`, `branch`, `rootPath` or `dockerfilePath`. */
             422: {
                 headers: {
                     [name: string]: unknown;
