@@ -176,15 +176,7 @@ components:
           type: array
           items: { type: string }
         defaultRegion: { type: string }
-    NewProject:
-      type: object
-      required: [slug]
-      dependentRequired: { repository: [branch], branch: [repository] }
-      properties:
-        slug: { type: string }
-        region: { type: string }
-        repository: { type: string, description: "`owner/name` the first service builds" }
-        branch: { type: string, description: Branch the environment tracks }
+    NewProject: { $ref: 'projects.yaml#/schemas/NewProject' }
     CreatedProject:
       type: object
       required: [projectId, slug, region, environmentId]
