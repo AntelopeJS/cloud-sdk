@@ -1,6 +1,26 @@
 # Changelog
 
 
+## v0.1.10
+
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.9...cloud-sdk-v0.1.10)
+
+### 🚀 Enhancements
+
+- **sdk:** Name the first service's root folder and Dockerfile in a project creation from a repository ([#55](https://github.com/AntelopeJS/cloud-sdk/pull/55))
+
+### 🩹 Fixes
+
+- **sdk:** Stop requiring volumeLimits.removedRetentionDays and list the volume attach 409s (ANT-3794) ([#53](https://github.com/AntelopeJS/cloud-sdk/pull/53))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @types/node to ^22.20.7 ([#57](https://github.com/AntelopeJS/cloud-sdk/pull/57))
+
+### ❤️ Contributors
+
+- dada-sudo
+
 ## v0.1.9
 
 [compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.8...cloud-sdk-v0.1.9)

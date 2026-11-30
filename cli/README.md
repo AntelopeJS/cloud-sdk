@@ -353,7 +353,7 @@ README and `package.json`.
 
 | Package                 | Supported | Tested with |
 | ----------------------- | --------- | ----------- |
-| `@antelopejs/cloud-sdk` | `^0.1.9`  | `0.1.9`     |
+| `@antelopejs/cloud-sdk` | `^0.1.10` | `0.1.10`    |
 | `@antelopejs/core`      | `~1.25.0` | `1.25.0`    |
 
 <!-- antelopejs-docs-compat:end -->
