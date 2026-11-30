@@ -121,6 +121,13 @@ components:
             reason:
               description: Cloud does not run it.
               const: not_offered
+            alternative:
+              description: The module Cloud serves in its place, when it has one.
+              type: object
+              required: [module, resource]
+              properties:
+                module: { type: string }
+                resource: { type: string }
         - type: object
           required: [module, resource, reason, requiredTier]
           properties:

@@ -1257,6 +1257,11 @@ export interface components {
              * @constant
              */
             reason: "not_offered";
+            /** @description The module Cloud serves in its place, when it has one. */
+            alternative?: {
+                module: string;
+                resource: string;
+            };
         } | {
             module: string;
             resource: string;

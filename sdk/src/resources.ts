@@ -28,7 +28,8 @@ export type ExistingResource = Schemas["ExistingResource"];
 /**
  * A module whose need Cloud cannot provide: `not_offered` when Cloud does not
  * run it, `not_on_plan` (with the cheapest `requiredTier`) when the
- * workspace's plan does not include it.
+ * workspace's plan does not include it. A `not_offered` module may carry an
+ * `alternative`: the module Cloud serves in its place.
  */
 export type UnprovidedResource = Schemas["UnprovidedResource"];
 
