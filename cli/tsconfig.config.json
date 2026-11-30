@@ -6,5 +6,8 @@
     "outDir": "node_modules/.cache/tsconfig-config",
     "rootDir": "."
   },
-  "include": ["oxlint.config.ts"]
+  "include": ["oxlint.config.ts"],
+  "antelopejs": {
+    "editorOnly": true
+  }
 }

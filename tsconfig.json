@@ -8,5 +8,8 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["scripts/**/*.mjs", "*.config.ts"]
+  "include": ["scripts/**/*.mjs", "*.config.ts"],
+  "antelopejs": {
+    "editorOnly": true
+  }
 }

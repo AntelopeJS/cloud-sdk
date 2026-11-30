@@ -125,9 +125,10 @@ function problemOf(
   lang: string | undefined,
   values: ProblemValues = {},
 ): CliProblem {
-  const text: ProblemText = PROBLEM_TEXTS[language(lang)][key] ?? {
-    title: key,
-  };
+  const texts = PROBLEM_TEXTS[language(lang)];
+  const text: ProblemText = Object.hasOwn(texts, key)
+    ? texts[key]
+    : { title: key };
   const filled = { detail: "", ...values };
   return {
     title: fill(text.title, filled),
