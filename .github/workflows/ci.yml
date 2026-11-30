@@ -30,6 +30,7 @@ jobs:
         pnpm run check:hosts
       docs-files: |
         README.md
+        docs
         cli/README.md
         sdk/README.md
       docs-typescript-project: cli/tsconfig.json
