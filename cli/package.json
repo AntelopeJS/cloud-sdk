@@ -8,6 +8,7 @@
     "cloud",
     "deploy"
   ],
+  "homepage": "https://github.com/AntelopeJS/cloud-sdk/tree/main/cli#readme",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
