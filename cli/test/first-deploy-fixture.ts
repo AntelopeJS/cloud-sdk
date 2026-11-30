@@ -37,7 +37,7 @@ type ProjectRow = {
 
 interface MockApi {
   requests: string[];
-  bodies: Record<string, JsonValue[]>;
+  bodies: Map<string, JsonValue[]>;
   projects: ProjectRow[];
   services: ServiceRow[];
   canCreateProjects: boolean;
@@ -74,7 +74,7 @@ const server = createServer((request, response) => {
 function freshApi(): MockApi {
   return {
     requests: [],
-    bodies: {},
+    bodies: new Map(),
     projects: [{ id: "project-demo", slug: "demo", status: "online" }],
     services: [],
     canCreateProjects: true,
@@ -94,14 +94,14 @@ async function readBody(request: IncomingMessage): Promise<JsonValue> {
 }
 
 function lastBody(path: string): JsonValue {
-  const body = api.bodies[path]?.at(-1);
+  const body = api.bodies.get(path)?.at(-1);
   if (body === undefined) throw new Error(`nothing was posted to ${path}`);
   return body;
 }
 
 async function record(request: IncomingMessage, path: string): Promise<void> {
   const body = await readBody(request);
-  api.bodies[path] = [...(api.bodies[path] ?? []), body];
+  api.bodies.set(path, [...(api.bodies.get(path) ?? []), body]);
 }
 
 function project(id: string, slug: string, environmentId: string) {
@@ -293,7 +293,7 @@ export function types(output: string[]): string[] {
 }
 
 export function posted(path: string): JsonValue[] {
-  return api.bodies[path] ?? [];
+  return api.bodies.get(path) ?? [];
 }
 
 /** Starts the mock API before the file's tests and stops it after them. */
