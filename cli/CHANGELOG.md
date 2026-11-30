@@ -1,6 +1,32 @@
 # Changelog
 
 
+## v0.2.3
+
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.2.2...cloud-cli-v0.2.3)
+
+### 🚀 Enhancements
+
+- **sdk:** Read and choose the maintenance window of a managed database in the spec, the SDK and the CLI (ANT-810) ([#50](https://github.com/AntelopeJS/cloud-sdk/pull/50))
+
+### 🩹 Fixes
+
+- **deps:** Move the @antelopejs/core peer and devDependency to ~1.25.0 ([#58](https://github.com/AntelopeJS/cloud-sdk/pull/58))
+
+### 📦 Build
+
+- **deps:** Move CI runners to free GitHub runners for public repos (tooling-configs 0.10.15) ([#51](https://github.com/AntelopeJS/cloud-sdk/pull/51))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/core to v1.24.12 ([#54](https://github.com/AntelopeJS/cloud-sdk/pull/54))
+- **deps:** Update dependency @types/node to ^22.20.7 ([#57](https://github.com/AntelopeJS/cloud-sdk/pull/57))
+
+### ❤️ Contributors
+
+- dada-sudo
+- Antony Rizzitelli
+
 ## v0.2.2
 
 [compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.2.1...cloud-cli-v0.2.2)
