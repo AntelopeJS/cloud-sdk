@@ -23,13 +23,19 @@ export interface ProjectConfig {
 
 export interface Credentials {
   apiUrl: string;
-  consoleUrl: string;
+  /**
+   * The console origin the session was approved on; null for a session built
+   * from an access token, which does not say where the console is.
+   */
+  consoleUrl: string | null;
   token: string;
   workspace: string;
 }
 
 export interface GlobalOptions {
   apiUrl?: string;
+  /** An access token used instead of the saved session. */
+  token?: string;
   json?: boolean;
   lang?: string;
   yes?: boolean;

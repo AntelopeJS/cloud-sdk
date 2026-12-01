@@ -20,6 +20,22 @@ export const FR: ProblemTexts = {
     title: "Vous n’êtes pas connecté",
     fixes: [`${CONNEXION}, puis relancez la commande`],
   },
+  invalid_token: {
+    title: "Le jeton d’accès n’est pas un jeton AntelopeJS Cloud",
+    reason:
+      "La valeur de ANTELOPE_CLOUD_TOKEN ou de --token n’a pas la forme d’un jeton émis par la plateforme.",
+    fixes: [
+      `${CONNEXION}, puis passez le jeton de la session qu’elle enregistre (le champ token de antelopejs/cloud.json)`,
+    ],
+  },
+  console_unavailable: {
+    title: "Cette session n’a pas de console vers laquelle faire un lien",
+    reason:
+      "Une session issue d’un jeton d’accès n’indique pas où se trouve la console : il n’y a pas de page de console à ouvrir.",
+    fixes: [
+      `${CONNEXION} pour obtenir les liens de la console, ou lancez ajs-cloud open <service>`,
+    ],
+  },
   api_url_mismatch: {
     title: "Votre session est liée à un autre point d’accès de l’API",
     reason:

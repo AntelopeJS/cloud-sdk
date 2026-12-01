@@ -20,6 +20,20 @@ export const EN: ProblemTexts = {
     title: "You are not logged in",
     fixes: [`${LOGIN}, then run the command again`],
   },
+  invalid_token: {
+    title: "The access token is not an AntelopeJS Cloud token",
+    reason:
+      "The value of ANTELOPE_CLOUD_TOKEN or --token is not shaped like a token the platform issues.",
+    fixes: [
+      `${LOGIN}, then pass the token of the session it saves (the token field of antelopejs/cloud.json)`,
+    ],
+  },
+  console_unavailable: {
+    title: "This session has no console to link to",
+    reason:
+      "A session from an access token does not say where the console is, so there is no console page to open.",
+    fixes: [`${LOGIN} to get console links, or run ajs-cloud open <service>`],
+  },
   api_url_mismatch: {
     title: "You are logged in to another API endpoint",
     reason:

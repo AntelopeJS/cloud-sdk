@@ -461,6 +461,12 @@ export function createCloudCommand(
     .addOption(
       new Option("--api-url <url>", "Cloud API URL").env("ANTELOPE_CLOUD_URL"),
     )
+    .addOption(
+      new Option(
+        "--token <token>",
+        "Access token used instead of the saved session",
+      ).env("ANTELOPE_CLOUD_TOKEN"),
+    )
     .option(
       "-j, --json",
       "Print versioned JSON Lines on stdout instead of text",

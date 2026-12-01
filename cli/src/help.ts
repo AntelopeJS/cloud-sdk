@@ -13,6 +13,10 @@ export const ENVIRONMENT_TOPIC = "environment";
 const ENVIRONMENT_VARIABLES: ReadonlyArray<readonly [string, string]> = [
   ["ANTELOPE_CLOUD_URL", "Cloud API URL, same as --api-url"],
   [
+    "ANTELOPE_CLOUD_TOKEN",
+    "Access token used instead of the saved session, same as --token",
+  ],
+  [
     "XDG_CONFIG_HOME",
     "Where the session is saved, as antelopejs/cloud.json (default: ~/.config)",
   ],
