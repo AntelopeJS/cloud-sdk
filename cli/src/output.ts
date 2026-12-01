@@ -10,6 +10,7 @@ import type {
 import type { MessageLevel, MessageOptions } from "@antelopejs/core/cli";
 import type { LogData } from "./logs.js";
 import type { DeployPlan } from "./plan.js";
+import type { RevisionRow } from "./revisions.js";
 import type { ServiceStatus } from "./status.js";
 import type {
   Credentials,
@@ -56,6 +57,7 @@ interface CliRecords {
   service_ceiling: { serviceId: string; ceiling: string };
   app_name_retry: { appName: string };
   open: { url: string };
+  revisions: { service: string; revisions: RevisionRow[] };
   rollback_declined: { service: string; revision: string };
   rollback_succeeded: {
     service: string;

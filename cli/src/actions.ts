@@ -43,6 +43,7 @@ export {
   maintenanceSet,
   maintenanceShow,
 } from "./maintenance.js";
+export { revisions } from "./revisions.js";
 export { status } from "./status.js";
 
 const DEFAULT_SERVICES = ["api=apps/api", "app=apps/app"];

@@ -72,6 +72,7 @@ ajs cloud logs web
 | `status` | Shows each service's state, any deployment in progress, and its URL |
 | `open [service]` | Opens the project in the console, or a service's public URL |
 | `logs <service>` | Prints the service's recent logs (last hour); `-f` follows them |
+| `revisions <service>` | Lists the service's revisions: the id `rollback` takes, the number, the date, the commit, and which ones `rollback` accepts |
 | `rollback <service> [revision]` | Rolls a service back to its previous revision, or to the given one |
 
 `ajs cloud --help` and `ajs cloud <command> --help` list every option, with
@@ -86,6 +87,7 @@ ajs cloud deploy api    # one named service
 cd apps/app && ajs cloud deploy # inferred from the configured path
 ajs cloud logs api -f
 ajs cloud open [api]
+ajs cloud revisions api
 ajs cloud rollback api [revision-id]
 ```
 

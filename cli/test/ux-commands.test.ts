@@ -232,3 +232,86 @@ describe("C8: status of a deployment on its way", () => {
     ]);
   });
 });
+
+describe("revisions a rollback accepts", () => {
+  const built = {
+    branch: "main",
+    commit: "3f9c2a7d41e0b8c5",
+    commitMessage: "Fix the cart",
+    durationSeconds: 42,
+  };
+  const history = {
+    desiredRevisionId: "rev-c",
+    revisions: [
+      {
+        id: "rev-c",
+        number: 3,
+        isDesired: true,
+        canRollback: false,
+        createdAt: "2026-11-30T10:00:00Z",
+        origin: "build",
+        build: built,
+      },
+      {
+        id: "rev-b",
+        number: 2,
+        isDesired: false,
+        canRollback: true,
+        createdAt: "2026-11-29T09:00:00Z",
+        origin: "image",
+        build: null,
+      },
+      {
+        id: "rev-a",
+        number: 1,
+        isDesired: false,
+        canRollback: false,
+        createdAt: "2026-11-28T08:00:00Z",
+        origin: "build",
+        build: { ...built, commit: null },
+      },
+    ],
+  };
+
+  test("lists each revision id with its date and commit, then rolls back to the one listed", async () => {
+    const current = await fixture();
+    routes[HISTORY_PATH] = reply(200, history);
+    routes["POST /api/cloud/services/service-web/deployments/rev-b/rollback"] =
+      reply(200, { revisionId: "rev-b", status: "changed" });
+    await run(current.runtime, ["revisions", "web"]);
+    assert.deepEqual(current.streams.stdout, [
+      "rev-c\t3\t2026-11-30T10:00:00Z\t3f9c2a7\tcurrent",
+      "rev-b\t2\t2026-11-29T09:00:00Z\t-\tavailable",
+      "rev-a\t1\t2026-11-28T08:00:00Z\t-\t-",
+    ]);
+    await run(current.runtime, ["--yes", "rollback", "web", "rev-b"]);
+    assert.ok(
+      requests.includes(
+        "POST /api/cloud/services/service-web/deployments/rev-b/rollback",
+      ),
+    );
+  });
+
+  test("--json carries the full commit and whether rollback accepts each id", async () => {
+    const current = await fixture();
+    routes[HISTORY_PATH] = reply(200, history);
+    await run(current.runtime, ["--json", "revisions", "web"]);
+    const line = parseJson(current.streams.stdout.at(-1) ?? "");
+    assert.equal(jsonAt(line, "type"), "revisions");
+    assert.deepEqual(jsonAt(line, "data", "revisions", 0), {
+      id: "rev-c",
+      number: 3,
+      createdAt: "2026-11-30T10:00:00Z",
+      commit: "3f9c2a7d41e0b8c5",
+      isCurrent: true,
+      canRollback: false,
+    });
+  });
+
+  test("a service with no revision says so instead of an empty table", async () => {
+    const current = await fixture();
+    await run(current.runtime, ["revisions", "web"]);
+    assert.deepEqual(current.streams.stdout, []);
+    assert.match(current.output.join("\n"), /No revisions of web yet/);
+  });
+});
