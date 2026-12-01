@@ -27,7 +27,8 @@ type ApiResult<Method extends "createProject" | "createService" | "rollback"> =
 interface DeploymentRecord {
   service: string;
   deploymentId: string;
-  url: string;
+  /** The deployment's console page; null without a console. */
+  url: string | null;
 }
 
 /** The `data` of each JSON Lines record `--json` writes, by record `type`. */

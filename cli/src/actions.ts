@@ -1,7 +1,6 @@
 import {
   type CloudApi,
   CloudApiError,
-  DEFAULT_API_URL,
   type DeviceAuthorization,
   type DeviceToken,
 } from "@antelopejs/cloud-sdk";
@@ -26,7 +25,7 @@ import {
   serviceByName,
   withServiceDockerfiles,
 } from "./project.js";
-import { linkedContext, session } from "./session.js";
+import { apiUrlOf, linkedContext, session } from "./session.js";
 import { withTask } from "./tasks.js";
 import type {
   GlobalOptions,
@@ -200,8 +199,7 @@ export async function login(
   runtime: Runtime,
   options: GlobalOptions,
 ): Promise<void> {
-  const apiUrl =
-    options.apiUrl ?? process.env.ANTELOPE_CLOUD_URL ?? DEFAULT_API_URL;
+  const apiUrl = apiUrlOf(options);
   const device = await requestDevice(runtime, options, apiUrl);
   await announceLogin(runtime, options, device);
   const token = await withTask(runtime, options, {
@@ -226,7 +224,7 @@ function workspaceLabel(token: DeviceToken): string {
 }
 
 /**
- * Who the saved session is for, and whether the platform still accepts it:
+ * Who the session is for, and whether the platform still accepts it:
  * the readiness read is the cheapest call a CLI token may make.
  */
 export async function whoami(
@@ -257,7 +255,14 @@ export async function whoami(
           value: `${credentials.workspace} (${phase})`,
         },
         { label: message("apiEndpoint", lang), value: credentials.apiUrl },
-        { label: message("console", lang), value: credentials.consoleUrl },
+        ...(credentials.consoleUrl === null
+          ? []
+          : [
+              {
+                label: message("console", lang),
+                value: credentials.consoleUrl,
+              },
+            ]),
       ]),
   );
 }
@@ -389,9 +394,11 @@ export async function open(
   serviceName?: string,
 ): Promise<void> {
   const { config, credentials, api } = await linkedContext(runtime, options);
-  let url = consoleUrl(credentials.consoleUrl, "project", {
-    project: config.project,
-  });
+  const origin = credentials.consoleUrl;
+  let url =
+    origin === null
+      ? null
+      : consoleUrl(origin, "project", { project: config.project });
   if (serviceName) {
     const service = serviceByName(
       await api.readProject(config.project),
@@ -399,11 +406,14 @@ export async function open(
     );
     url =
       publicUrl(service) ??
-      consoleUrl(credentials.consoleUrl, "service", {
-        project: config.project,
-        service: service.id,
-      });
+      (origin === null
+        ? null
+        : consoleUrl(origin, "service", {
+            project: config.project,
+            service: service.id,
+          }));
   }
+  if (url === null) throw new CliError("console_unavailable");
   result(runtime, options, "open", { url }, () => runtime.ui.value(url));
   await openInBrowser(runtime, options, url);
 }

@@ -22,6 +22,8 @@ import { receiveTestSource } from "./source-upload.js";
 
 interface MockState {
   requests: string[];
+  /** The Authorization header of each request, in order; empty when absent. */
+  authorizations: string[];
   archive: Buffer | null;
   lastEventId: string | null;
   reconnectLogs: boolean;
@@ -43,6 +45,7 @@ interface BinaryResult {
 
 export const state: MockState = {
   requests: [],
+  authorizations: [],
   archive: null,
   lastEventId: null,
   reconnectLogs: false,
@@ -73,7 +76,7 @@ async function sourceDeployment(
   response: ServerResponse,
 ): Promise<void> {
   try {
-    assert.equal(request.headers.authorization, "Bearer secret-token");
+    assert.match(request.headers.authorization ?? "", /^Bearer \S+$/);
     state.archive = await receiveTestSource(request);
     json(response, 202, {
       deploymentId: "deployment-1",
@@ -104,12 +107,42 @@ async function sourceSetting(
   response.end();
 }
 
+/** The fixed answer of a read route, when the path is one. */
+function readAnswer(path: string): { status: number; body: JsonValue } | null {
+  switch (path) {
+    case "/api/cloud/projects/":
+      return { status: 200, body: projectList() };
+    case "/api/cloud/projects/project-1":
+      return { status: 200, body: project() };
+    case "/api/cloud/projects/quota":
+      return { status: 429, body: { error: "cloud.errors.services.limit" } };
+    case "/api/cloud/workspace-provisioning":
+      return {
+        status: 200,
+        body: {
+          phase: "ready",
+          owner: null,
+          reasonCode: null,
+          retryAt: null,
+          canRetry: false,
+        },
+      };
+    default:
+      return null;
+  }
+}
+
+function recordAuthorization(request: IncomingMessage): void {
+  state.authorizations.push(request.headers.authorization ?? "");
+}
+
 async function handleRequest(
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<void> {
   const path = request.url ?? "";
   state.requests.push(`${request.method} ${path}`);
+  recordAuthorization(request);
   if (
     path.endsWith("/source-root-path") ||
     path.endsWith("/source-shared-paths")
@@ -117,12 +150,8 @@ async function handleRequest(
     return sourceSetting(path, request, response);
   if (path === "/api/cloud/cli/device") return json(response, 200, device());
   if (path === "/api/cloud/cli/token") return token(response);
-  if (path === "/api/cloud/projects/")
-    return json(response, 200, projectList());
-  if (path === "/api/cloud/projects/project-1")
-    return json(response, 200, project());
-  if (path === "/api/cloud/projects/quota")
-    return json(response, 429, { error: "cloud.errors.services.limit" });
+  const answer = readAnswer(path);
+  if (answer) return json(response, answer.status, answer.body);
   if (path.endsWith("/source-deployments"))
     return sourceDeployment(request, response);
   if (path === "/api/cloud/deployments/deployment-1/progress")

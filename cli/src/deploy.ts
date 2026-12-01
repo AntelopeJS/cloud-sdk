@@ -67,8 +67,11 @@ interface DeployedService {
   url: string | null;
 }
 
-function deploymentPage(run: DeployRun, followed: Followed): string {
-  return consoleUrl(run.credentials.consoleUrl, "deployment", {
+/** The console page of a deployment; null for a session that has no console. */
+function deploymentPage(run: DeployRun, followed: Followed): string | null {
+  const origin = run.credentials.consoleUrl;
+  if (origin === null) return null;
+  return consoleUrl(origin, "deployment", {
     project: run.config.project,
     service: followed.service.id,
     deployment: followed.deploymentId,
@@ -101,7 +104,7 @@ function detach(run: DeployRun, followed: Followed): void {
   run.runtime.ui.message("warn", message("detached", lang), {
     details: [
       ...hints.map(([command, hint]) => `${command.padEnd(width)}${hint}`),
-      `${message("detachedConsole", lang)} ${url}`,
+      ...(url === null ? [] : [`${message("detachedConsole", lang)} ${url}`]),
     ],
   });
 }
@@ -174,7 +177,7 @@ function timedOut(run: DeployRun, followed: Followed): CliError {
     });
   return new CliError("deployment_timeout", {
     detail: service,
-    details: [summary, url],
+    details: url === null ? [summary] : [summary, url],
   });
 }
 
@@ -222,7 +225,7 @@ async function reportFailure(
     : [];
   return new CliError(`deployment_${status}`, {
     detail: service,
-    details: [...because, url],
+    details: url === null ? because : [...because, url],
   });
 }
 
