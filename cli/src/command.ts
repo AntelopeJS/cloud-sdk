@@ -382,12 +382,28 @@ function logsCommand(runtime: Runtime): Command {
   ]);
 }
 
+function revisionsCommand(runtime: Runtime): Command {
+  const command = new Command("revisions")
+    .argument("<service>", "Service whose revisions to list")
+    .summary("List the revisions of a service")
+    .description(
+      "List the revisions of a service, newest first: the id rollback takes, the number, when it was created, the commit built, and whether it is the current one or one rollback accepts.",
+    )
+    .action(async (service: string, _, self: Command) => {
+      const options = globals(self);
+      await (await actions(options)).revisions(runtime, options, service);
+    });
+  return withInvokedExamples(command, [
+    { description: "The revisions of web", command: "ajs-cloud revisions web" },
+  ]);
+}
+
 function rollbackCommand(runtime: Runtime): Command {
   const command = new Command("rollback")
     .argument("<service>", "Service to roll back")
     .argument(
       "[revision]",
-      "Revision id to roll back to (default: the previous one)",
+      "Revision id to roll back to, as revisions lists it (default: the previous one)",
     )
     .summary("Roll a service back to an earlier revision")
     .description(
@@ -415,6 +431,10 @@ function rollbackCommand(runtime: Runtime): Command {
       description: "Without the confirmation (CI)",
       command: "ajs-cloud rollback web --yes",
     },
+    {
+      description: "Back to a revision that revisions listed",
+      command: "ajs-cloud rollback web <revision-id>",
+    },
   ]);
 }
 
@@ -430,6 +450,7 @@ const COMMANDS = [
   statusCommand,
   openCommand,
   logsCommand,
+  revisionsCommand,
   rollbackCommand,
 ];
 
