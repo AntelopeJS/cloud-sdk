@@ -1,6 +1,23 @@
 # Changelog
 
 
+## v0.1.11
+
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.10...cloud-sdk-v0.1.11)
+
+### 🚀 Enhancements
+
+- **sdk:** Carry the alternative module of a not_offered resource ([#63](https://github.com/AntelopeJS/cloud-sdk/pull/63))
+
+### 🏡 Chore
+
+- Add contributing guide, editorconfig, npmrc and package homepages ([#61](https://github.com/AntelopeJS/cloud-sdk/pull/61))
+- **deps:** Update @antelopejs/tooling-configs to 0.10.18 and fix its lint rules ([#62](https://github.com/AntelopeJS/cloud-sdk/pull/62))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.1.10
 
 [compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.9...cloud-sdk-v0.1.10)
