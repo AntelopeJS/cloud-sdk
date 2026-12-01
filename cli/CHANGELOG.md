@@ -1,6 +1,28 @@
 # Changelog
 
 
+## v0.2.4
+
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.2.3...cloud-cli-v0.2.4)
+
+### 🚀 Enhancements
+
+- **cli:** Authenticate from ANTELOPE_CLOUD_TOKEN or --token ([#64](https://github.com/AntelopeJS/cloud-sdk/pull/64))
+- **cli:** List a service's revisions for rollback ([#66](https://github.com/AntelopeJS/cloud-sdk/pull/66))
+
+### 📖 Documentation
+
+- **cli:** Document every ajs cloud command for the cloud site ([#60](https://github.com/AntelopeJS/cloud-sdk/pull/60))
+
+### 🏡 Chore
+
+- Add contributing guide, editorconfig, npmrc and package homepages ([#61](https://github.com/AntelopeJS/cloud-sdk/pull/61))
+- **deps:** Update @antelopejs/tooling-configs to 0.10.18 and fix its lint rules ([#62](https://github.com/AntelopeJS/cloud-sdk/pull/62))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.2.3
 
 [compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.2.2...cloud-cli-v0.2.3)

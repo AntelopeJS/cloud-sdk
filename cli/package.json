@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/cloud",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "AntelopeJS Cloud command-line client",
   "keywords": [
     "antelopejs",
