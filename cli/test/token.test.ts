@@ -63,6 +63,21 @@ describe("access token from the environment or --token", () => {
       );
     });
   }
+});
+
+describe("which token a run sends", () => {
+  test("without a token, the saved session's token is sent", async () => {
+    const current = await fixture();
+    state.authorizations = [];
+    const result = await runBinary(
+      ["--json", "--yes", "--api-url", origin, "status"],
+      current.root,
+      { XDG_CONFIG_HOME: current.runtime.configHome },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(bearers().length > 0);
+    assert.deepEqual(new Set(bearers()), new Set(["Bearer secret-token"]));
+  });
 
   test("--token wins over the saved session", async () => {
     const current = await fixture();
@@ -78,7 +93,9 @@ describe("access token from the environment or --token", () => {
     assert.ok(bearers().length > 0);
     assert.deepEqual(new Set(bearers()), new Set([`Bearer ${token}`]));
   });
+});
 
+describe("commands run from an access token", () => {
   test("whoami from a token reports the decoded workspace and no console", async () => {
     const current = await fixture();
     const env = {
@@ -137,6 +154,7 @@ describe("access token from the environment or --token", () => {
       `aclt.${workspace}.${uuid}.short`,
       `aclt.!!.${uuid}.${secret}`,
       `aclt..${uuid}.${secret}`,
+      `aclt.YR.${uuid}.${secret}`,
     ];
     for (const token of malformed) {
       state.requests = [];

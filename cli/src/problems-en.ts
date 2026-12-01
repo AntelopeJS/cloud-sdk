@@ -32,7 +32,9 @@ export const EN: ProblemTexts = {
     title: "This session has no console to link to",
     reason:
       "A session from an access token does not say where the console is, so there is no console page to open.",
-    fixes: [`${LOGIN} to get console links, or run ajs-cloud open <service>`],
+    fixes: [
+      `${LOGIN} to get console links, or open a service that has a public URL: ajs-cloud open <service>`,
+    ],
   },
   api_url_mismatch: {
     title: "You are logged in to another API endpoint",

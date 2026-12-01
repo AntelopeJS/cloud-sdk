@@ -224,7 +224,7 @@ function workspaceLabel(token: DeviceToken): string {
 }
 
 /**
- * Who the saved session is for, and whether the platform still accepts it:
+ * Who the session is for, and whether the platform still accepts it:
  * the readiness read is the cheapest call a CLI token may make.
  */
 export async function whoami(

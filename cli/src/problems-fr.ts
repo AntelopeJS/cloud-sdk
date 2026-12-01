@@ -33,7 +33,7 @@ export const FR: ProblemTexts = {
     reason:
       "Une session issue d’un jeton d’accès n’indique pas où se trouve la console : il n’y a pas de page de console à ouvrir.",
     fixes: [
-      `${CONNEXION} pour obtenir les liens de la console, ou lancez ajs-cloud open <service>`,
+      `${CONNEXION} pour obtenir les liens de la console, ou ouvrez un service qui a une URL publique : ajs-cloud open <service>`,
     ],
   },
   api_url_mismatch: {
