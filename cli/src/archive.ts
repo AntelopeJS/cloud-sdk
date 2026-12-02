@@ -1,6 +1,21 @@
 import { type Stats } from "node:fs";
-import { lstat, readdir, readFile, realpath } from "node:fs/promises";
-import { isAbsolute, join, posix, relative, sep } from "node:path";
+import {
+  lstat,
+  readdir,
+  readFile,
+  readlink,
+  realpath,
+  stat,
+} from "node:fs/promises";
+import {
+  dirname,
+  isAbsolute,
+  join,
+  posix,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
 import { buffer } from "node:stream/consumers";
 import { createGzip } from "node:zlib";
 import ignore, { type Ignore } from "ignore";
@@ -81,6 +96,11 @@ async function ignoreRules(root: string): Promise<string[]> {
   }
 }
 
+/**
+ * The files of the folder the filter keeps, by tar name. A link is also
+ * tested as a folder, so a `.cloudignore` line such as `shared/` leaves out
+ * the link `shared` to a folder.
+ */
 async function filesUnder(
   root: string,
   filter: Pick<Ignore, "ignores">,
@@ -96,7 +116,10 @@ async function filesUnder(
           ? []
           : filesUnder(root, filter, path);
       }
-      return filter.ignores(name) ? [] : [name];
+      const ignored =
+        filter.ignores(name) ||
+        (entry.isSymbolicLink() && filter.ignores(`${name}/`));
+      return ignored ? [] : [name];
     }),
   );
   return nested.flat().sort();
@@ -129,6 +152,35 @@ async function containedDockerfile(
     throw new CliError("service_path_outside_project", dockerfile);
   }
   return path;
+}
+
+function isOutside(folder: string, path: string): boolean {
+  const inside = relative(folder, path);
+  return inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside);
+}
+
+/**
+ * The target a link of the folder is packed with: relative and
+ * `/`-separated, as the platform accepts it, to where the link resolves.
+ * Null when that is outside the folder. Only the path is resolved: what a
+ * link points to is never read.
+ *
+ * @param folder The service folder, its real path
+ * @param name The link's path in the archive
+ */
+async function containedLinkTarget(
+  folder: string,
+  name: string,
+): Promise<string | null> {
+  const path = join(folder, name);
+  const at = dirname(path);
+  const reached = await realpath(path).catch(async (error: unknown) => {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT")
+      return resolve(at, await readlink(path));
+    throw error;
+  });
+  if (isOutside(folder, reached)) return null;
+  return tarName(relative(at, reached)) || ".";
 }
 
 function sizeOf(bytes: number): string {
@@ -221,10 +273,12 @@ function assertFolderFits(files: PackedFile[], limits: SourceLimits): void {
 
 /**
  * The service folder as a gzipped tar archive. With `dockerfile`, that file
- * is packed as the archive's `Dockerfile`, in place of the folder's own.
+ * is packed as the archive's `Dockerfile`, in place of the folder's own. A
+ * link that stays inside the folder is packed as a link.
  *
- * @throws CliError `source_too_many_files`, `source_too_large` or
- * `source_archive_too_large` when the folder is over `limits`.
+ * @throws CliError `source_link_outside` naming the links that leave the
+ * folder, `source_too_many_files` or `source_too_large`, before any file
+ * is read; `source_archive_too_large` when the archive is over `limits`.
  */
 export async function createSourceArchive(
   root: string,
@@ -239,24 +293,43 @@ export async function createSourceArchive(
   const names = dockerfile
     ? [...new Set([...listed, DOCKERFILE])].sort()
     : listed;
-  const candidates = await Promise.all(
+  const folder = await realpath(root);
+  const entries = await Promise.all(
     names.map(async (name) => {
-      const path =
-        suppliedDockerfile && name === DOCKERFILE
-          ? suppliedDockerfile
-          : join(root, name);
-      return { name, path, stats: await lstat(path) };
+      if (suppliedDockerfile && name === DOCKERFILE) {
+        const path = suppliedDockerfile;
+        return { name, path, stats: await stat(path), linkname: null };
+      }
+      const path = join(root, name);
+      const stats = await lstat(path);
+      const linkname = stats.isSymbolicLink()
+        ? await containedLinkTarget(folder, name)
+        : null;
+      return { name, path, stats, linkname };
     }),
   );
-  const files = candidates.filter((file) => file.stats.isFile());
-  assertFolderFits(files, limits);
+  const escaping = entries
+    .filter((entry) => entry.stats.isSymbolicLink() && entry.linkname === null)
+    .map((entry) => entry.name);
+  if (escaping.length > 0) {
+    throw new CliError("source_link_outside", {
+      detail: escaping[0],
+      details: escaping.length > 1 ? escaping : [],
+    });
+  }
+  assertFolderFits(
+    entries.filter((entry) => entry.stats.isFile()),
+    limits,
+  );
   const archive = pack();
   const compressed = buffer(archive.pipe(createGzip()));
-  for (const file of files) {
-    archive.entry(
-      { name: file.name, mode: file.stats.mode, mtime: ENTRY_MTIME },
-      await packedContent(file.name, file.path),
-    );
+  for (const { name, path, stats, linkname } of entries) {
+    const header = { name, mode: stats.mode, mtime: ENTRY_MTIME };
+    if (linkname !== null) {
+      archive.entry({ ...header, type: "symlink", linkname });
+    } else if (stats.isFile()) {
+      archive.entry(header, await packedContent(name, path));
+    }
   }
   archive.finalize();
   const sent = await compressed;

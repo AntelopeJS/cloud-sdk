@@ -136,6 +136,14 @@ export const FR: ProblemTexts = {
     title: "Le chemin de service « {detail} » est hors du dossier du projet",
     fixes: ["Indiquez un chemin dans le dossier du projet, comme apps/api"],
   },
+  source_link_outside: {
+    title: "Le lien « {detail} » pointe hors du dossier",
+    reason:
+      "L’envoi garde un lien qui reste dans le dossier et ne suit jamais celui qui en sort.",
+    fixes: [
+      "Listez le lien dans un .cloudignore, ou remplacez-le par une copie de sa cible",
+    ],
+  },
   project_has_no_environment: {
     title: "Le projet n’a aucun environnement où déployer",
     fixes: ["Vérifiez le projet dans la console"],
