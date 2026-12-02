@@ -164,7 +164,7 @@ describe("CLI journeys: deploy and operate", () => {
     assert.ok(state.archive);
     assert.deepEqual(
       state.archive,
-      await createSourceArchive(current.runtime.cwd),
+      (await createSourceArchive(current.runtime.cwd)).bytes,
     );
     assert.deepEqual(await archiveNames(state.archive), ["index.js"]);
   });

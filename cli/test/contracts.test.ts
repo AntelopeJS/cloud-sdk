@@ -116,11 +116,11 @@ describe("contracts", () => {
     await writeFile(join(root, "ignored", "secret.txt"), "secret");
     await writeFile(join(root, ".cloudignore"), "ignored\n");
     t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
-    const archive = await createSourceArchive(root);
+    const { bytes: archive } = await createSourceArchive(root);
     assert.deepEqual(await archiveNames(archive), [".cloudignore", "keep.txt"]);
     t.mock.timers.setTime(2_000_000);
     await utimes(join(root, "keep.txt"), 1, 2);
-    assert.deepEqual(await createSourceArchive(root), archive);
+    assert.deepEqual((await createSourceArchive(root)).bytes, archive);
   });
 });
 
@@ -173,11 +173,16 @@ describe("contracts: Dockerfiles and streams", () => {
     await writeFile(join(root, "Dockerfile"), "FROM backend\n");
     await writeFile(join(root, "frontend.Dockerfile"), "FROM frontend\n");
     await writeFile(join(root, "package.json"), "{}");
-    const archive = await createSourceArchive(root, "frontend.Dockerfile");
+    const { bytes: archive } = await createSourceArchive(
+      root,
+      "frontend.Dockerfile",
+    );
     const contents = await archiveContents(archive);
     assert.equal(contents.Dockerfile, "FROM frontend\n");
     assert.equal(contents["package.json"], "{}");
-    const plain = await archiveContents(await createSourceArchive(root));
+    const plain = await archiveContents(
+      (await createSourceArchive(root)).bytes,
+    );
     assert.equal(plain.Dockerfile, "FROM backend\n");
   });
 

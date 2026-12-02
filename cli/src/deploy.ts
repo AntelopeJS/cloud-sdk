@@ -11,9 +11,9 @@ import { locateProjectRoot, readProjectConfig } from "./config.js";
 import { consoleUrl } from "./console-urls.js";
 import { CliError } from "./errors.js";
 import { createFirstDeployment } from "./first-deploy.js";
-import { message } from "./i18n.js";
+import { format, message } from "./i18n.js";
 import { asInvoked } from "./invocation.js";
-import { record } from "./output.js";
+import { feedback, record } from "./output.js";
 import { DeployProgress, progressData, TERMINAL_STATUSES } from "./progress.js";
 import {
   backendsFirst,
@@ -229,6 +229,22 @@ async function reportFailure(
   });
 }
 
+/** Names the registry files the upload left out for the credential they hold. */
+function warnCredentialFiles(
+  run: DeployRun,
+  service: string,
+  files: string[],
+): void {
+  feedback(run.runtime, run.options, {
+    type: "deploy_files_left_out",
+    data: { service, files },
+    level: "warn",
+    text: format("credentialFilesLeftOut", run.options.lang, {
+      files: files.join(", "),
+    }),
+  });
+}
+
 async function uploadAndFollow(
   run: DeployRun,
   service: Service,
@@ -236,9 +252,14 @@ async function uploadAndFollow(
 ): Promise<void> {
   const { path, dockerfile } = run.config.services[service.name];
   const sourceRoot = await resolveServiceRoot(run.root, path);
-  const archive = await createSourceArchive(sourceRoot, dockerfile);
+  const { bytes, credentialFiles } = await createSourceArchive(
+    sourceRoot,
+    dockerfile,
+  );
+  if (credentialFiles.length > 0)
+    warnCredentialFiles(run, service.name, credentialFiles);
   const receipt = await run.api
-    .deploy(service.id, archive)
+    .deploy(service.id, bytes)
     .catch((error: unknown) => {
       if (error instanceof InvalidApiResponseError)
         throw new CliError(error.code, { cause: error });

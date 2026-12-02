@@ -75,6 +75,8 @@ const MESSAGES = {
     phaseCancelled: "cancelled",
     queuePosition: "position in queue:",
     stillRunning: "still",
+    credentialFilesLeftOut:
+      "The upload leaves out {files}: a registry token there would end up in the image. Add the registry and its token in the workspace's Private npm registries settings: builds read them from there, outside the image.",
     detached: "Stopped following: the deployment keeps running on the platform",
     detachedStatus: "check where it is",
     detachedLogs: "read the service logs",
@@ -199,6 +201,8 @@ const MESSAGES = {
     phaseCancelled: "annulé",
     queuePosition: "position dans la file :",
     stillRunning: "toujours",
+    credentialFilesLeftOut:
+      "L’envoi laisse de côté {files} : un jeton de registre qui s’y trouve finirait dans l’image. Ajoutez le registre et son jeton dans les réglages Registres npm privés de l’espace de travail : les constructions les y lisent, hors de l’image.",
     detached: "Suivi interrompu : le déploiement continue sur la plateforme",
     detachedStatus: "voir où il en est",
     detachedLogs: "lire les logs du service",
