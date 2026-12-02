@@ -59,6 +59,20 @@ async function waitWhilePreparing(
 }
 
 /**
+ * The workspace's state, read once without waiting: null when it can build or
+ * the platform predates the check, the state while it is still being
+ * prepared. A workspace that is blocked or closed throws its refusal.
+ */
+export async function preparingWorkspace(
+  api: CloudApi,
+): Promise<WorkspaceProvisioning | null> {
+  const state = await readProvisioning(api);
+  if (state === null || state.phase === READY_PHASE) return null;
+  if (!PREPARING_PHASES.has(state.phase)) throw refusal(state);
+  return state;
+}
+
+/**
  * Makes sure the workspace can build before `deploy` creates or uploads
  * anything. A workspace still being prepared — a new one, for about a minute
  * — is waited for as a task; one that is blocked or closed is explained and
@@ -69,9 +83,8 @@ export async function ensureWorkspaceReady(
   options: GlobalOptions,
   api: CloudApi,
 ): Promise<void> {
-  const state = await readProvisioning(api);
-  if (state === null || state.phase === READY_PHASE) return;
-  if (!PREPARING_PHASES.has(state.phase)) throw refusal(state);
+  const state = await preparingWorkspace(api);
+  if (state === null) return;
   if (options.json)
     record(runtime, "workspace_not_ready", {
       phase: state.phase,

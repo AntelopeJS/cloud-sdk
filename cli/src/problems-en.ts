@@ -133,6 +133,14 @@ export const EN: ProblemTexts = {
     title: 'The service path "{detail}" is outside the project folder',
     fixes: ["Give a path inside the project folder, such as apps/api"],
   },
+  source_link_outside: {
+    title: 'The link "{detail}" points outside the folder',
+    reason:
+      "The upload keeps a link that stays inside the folder and never follows one that leaves it.",
+    fixes: [
+      "List the link in a .cloudignore, or replace it with a copy of what it points to",
+    ],
+  },
   project_has_no_environment: {
     title: "The project has no environment to deploy to",
     fixes: ["Check the project in the console"],
@@ -160,12 +168,6 @@ export const EN: ProblemTexts = {
     reason: "The timeout is a number of minutes.",
     fixes: ["Pass it as --timeout 30"],
   },
-  invalid_upload_message: {
-    title: "Invalid --message",
-    reason:
-      "Describe this version in one line of at most 200 characters, without control characters.",
-    fixes: ['Pass it as -m "Fix the footer links"'],
-  },
   invalid_port: {
     title: 'Invalid port "{detail}"',
     reason: "A port is a whole number from 1 to 65535.",
@@ -190,8 +192,8 @@ export const EN: ProblemTexts = {
     title: "The project {detail} already exists in this workspace",
     reason: "--yes never deploys to an existing project it was not told to.",
     fixes: [
-      "Pass --project {detail} to deploy to it, or --project with another name",
-      "Or run ajs-cloud link {detail} first",
+      "If this folder deployed to it before and lost its .antelope/cloud.json, run ajs-cloud link {detail} --service {service}=. to link it again",
+      "Or pass --project {detail} to deploy to it, or --project with another name",
     ],
   },
   project_creation_forbidden: {
