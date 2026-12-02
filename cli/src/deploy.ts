@@ -47,6 +47,10 @@ const SUCCEEDED = "succeeded";
 const FAILED = "failed";
 const HINT_GAP = 2;
 const YES_FLAG = "--yes";
+const UPLOADS_BUSY = "cloud.errors.builds.uploads_busy";
+/** The longest wait a busy platform gets before the one more upload. */
+const BUSY_WAIT_MAX_S = 60;
+const SECOND_MS = 1000;
 
 /** What `deploy` works on once the folder is linked and the workspace ready. */
 interface DeployRun {
@@ -234,6 +238,35 @@ async function reportFailure(
   });
 }
 
+/**
+ * Sends a service's archive. A platform busy preparing other uploads refused
+ * it before reading it, so it is sent once more after the wait the API asks
+ * for, a minute at most.
+ */
+async function sendArchive(run: DeployRun, service: Service, archive: Buffer) {
+  try {
+    return await run.api.deploy(service.id, archive);
+  } catch (error) {
+    if (!(error instanceof CloudApiError && error.code === UPLOADS_BUSY))
+      throw error;
+    const seconds = Math.min(
+      BUSY_WAIT_MAX_S,
+      error.retryAfterS ?? BUSY_WAIT_MAX_S,
+    );
+    feedback(run.runtime, run.options, {
+      type: "deploy_retrying",
+      data: { service: service.name, retryInS: seconds },
+      level: "warn",
+      text: format("uploadsBusy", run.options.lang, {
+        service: service.name,
+        seconds: String(seconds),
+      }),
+    });
+    await run.runtime.sleep(seconds * SECOND_MS);
+    return run.api.deploy(service.id, archive);
+  }
+}
+
 function noticeText(
   { envFiles, credentialFiles }: UploadNotice,
   service: string,
@@ -280,13 +313,13 @@ async function uploadAndFollow(
   const sourceRoot = await resolveServiceRoot(run.root, path);
   await warnUploadNotice(run, service.name, sourceRoot);
   const archive = await createSourceArchive(sourceRoot, dockerfile);
-  const receipt = await run.api
-    .deploy(service.id, archive)
-    .catch((error: unknown) => {
+  const receipt = await sendArchive(run, service, archive).catch(
+    (error: unknown) => {
       if (error instanceof InvalidApiResponseError)
         throw new CliError(error.code, { cause: error });
       throw error;
-    });
+    },
+  );
   const followed: Followed = {
     service,
     deploymentId: receipt.deploymentId,

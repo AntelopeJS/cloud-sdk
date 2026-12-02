@@ -27,6 +27,8 @@ const PAYLOAD_TOO_LARGE_STATUS = 413;
 const TOO_MANY_REQUESTS_STATUS = 429;
 const SERVER_ERROR_STATUS = 500;
 const QUOTA_ERROR_PREFIX = "cloud.errors.limits.";
+const MISSING_CAPABILITY = "cloud.errors.access.missing_capability";
+const DEPLOY_ACTION = "deploy";
 
 /**
  * Failures of the command line itself: nothing was attempted, and the run
@@ -69,6 +71,17 @@ const API_PROBLEMS = new Map<string, string>([
   ["cloud.errors.builds.no_build_recipe", "api.unbuildable"],
   ["cloud.errors.builds.missing_start_script", "api.missingStartScript"],
   ["cloud.errors.builds.monorepo_unsupported", "api.monorepoUnsupported"],
+  [
+    "cloud.errors.builds.monorepo_unsupported_upload",
+    "api.monorepoUploadUnsupported",
+  ],
+  [
+    "cloud.errors.builds.workspace_dependencies_unsupported_upload",
+    "api.workspaceDependenciesUploadUnsupported",
+  ],
+  ["cloud.errors.builds.source_too_large_upload", "api.expandedUploadTooLarge"],
+  ["cloud.errors.builds.uploads_busy", "api.uploadsBusy"],
+  ["cloud.errors.builds.upload_stalled", "api.uploadStalled"],
   [
     "cloud.errors.builds.node_version_unsupported",
     "api.nodeVersionUnsupported",
@@ -148,12 +161,22 @@ function isQuota(error: CloudApiError): boolean {
   );
 }
 
+/** A 403 naming the deploy right, which a member who sees the service lacks. */
+function isMissingDeployRight(error: CloudApiError): boolean {
+  return (
+    error.code === MISSING_CAPABILITY &&
+    Object.hasOwn(error.params, "permission") &&
+    error.params.permission.endsWith(DEPLOY_ACTION)
+  );
+}
+
 /** The problem key of an API refusal, from its code first, then its status. */
 function apiProblemKey(error: CloudApiError): string {
   const known = API_PROBLEMS.get(error.code);
   if (known === "api.uploadLimit" && Object.hasOwn(error.params, "limit"))
     return "api.uploadOverLimit";
   if (known) return known;
+  if (isMissingDeployRight(error)) return "api.deployRight";
   if (error.status === PAYLOAD_TOO_LARGE_STATUS) return "api.archiveTooLarge";
   if (error.status === UNAUTHORIZED_STATUS) return "api.sessionExpired";
   if (error.status === FORBIDDEN_STATUS) return "api.permission";

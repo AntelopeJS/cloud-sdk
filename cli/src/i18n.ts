@@ -55,6 +55,8 @@ const MESSAGES = {
     waiting: "Waiting for the approval in your browser",
     loginBusy:
       "Too many login requests from your network: trying again in {seconds} s",
+    uploadsBusy:
+      "{service}: the platform is busy preparing other uploads, sending again in {seconds} s",
     browserUnavailable: "No browser could be opened: open the link above",
     loginNext: "deploy the app of the current folder",
     workspace: "Workspace",
@@ -187,6 +189,8 @@ const MESSAGES = {
     waiting: "En attente de l’approbation dans le navigateur",
     loginBusy:
       "Trop de demandes de connexion depuis votre réseau : nouvel essai dans {seconds} s",
+    uploadsBusy:
+      "{service} : la plateforme prépare d’autres envois, nouvel envoi dans {seconds} s",
     browserUnavailable:
       "Aucun navigateur n’a pu être ouvert : ouvrez le lien ci-dessus",
     loginNext: "déployer l’app du dossier courant",
