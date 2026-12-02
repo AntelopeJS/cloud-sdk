@@ -86,7 +86,7 @@ describe("C7: help, version and session commands", () => {
     );
     await run(current.runtime, ["logout"]);
     assert.deepEqual(current.output, [
-      "✔ Logged out: the saved session was removed from this machine",
+      "✔ Logged out on this machine. The token stays valid until you revoke it in the console, under Settings › Security",
       "– You were not logged in",
     ]);
   });

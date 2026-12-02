@@ -60,7 +60,8 @@ const MESSAGES = {
     apiEndpoint: "API",
     console: "Console",
     workspaceReady: "ready",
-    loggedOut: "Logged out: the saved session was removed from this machine",
+    loggedOut:
+      "Logged out on this machine. The token stays valid until you revoke it in the console, under Settings › Security",
     alreadyLoggedOut: "You were not logged in",
     workspacePreparing: "Waiting for your workspace to be prepared",
     workspaceNowReady: "Workspace ready",
@@ -184,7 +185,7 @@ const MESSAGES = {
     console: "Console",
     workspaceReady: "prêt",
     loggedOut:
-      "Déconnecté : la session enregistrée a été supprimée de cette machine",
+      "Déconnecté sur cette machine. Le jeton reste valide tant que vous ne le révoquez pas dans la console, sous Paramètres › Sécurité",
     alreadyLoggedOut: "Vous n’étiez pas connecté",
     workspacePreparing: "Attente de la préparation de votre espace de travail",
     workspaceNowReady: "Espace de travail prêt",
