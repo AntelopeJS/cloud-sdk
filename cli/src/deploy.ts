@@ -3,21 +3,27 @@ import {
   type CloudApi,
   CloudApiError,
   InvalidApiResponseError,
+  type SourceLabels,
   type SseEvent,
 } from "@antelopejs/cloud-sdk";
 import { cloudApi } from "./api.js";
-import { createSourceArchive } from "./archive.js";
+import {
+  createSourceArchive,
+  type UploadNotice,
+  uploadNotice,
+} from "./archive.js";
 import { locateProjectRoot, readProjectConfig } from "./config.js";
 import { consoleUrl } from "./console-urls.js";
 import { CliError } from "./errors.js";
 import { createFirstDeployment } from "./first-deploy.js";
-import { message } from "./i18n.js";
+import { format, message } from "./i18n.js";
 import { asInvoked } from "./invocation.js";
-import { record } from "./output.js";
+import { feedback, record } from "./output.js";
 import { DeployProgress, progressData, TERMINAL_STATUSES } from "./progress.js";
 import {
   backendsFirst,
   type Project,
+  productionEnvironment,
   publicUrl,
   resolveServiceRoot,
   type Service,
@@ -32,6 +38,11 @@ import type {
   ProjectConfig,
   Runtime,
 } from "./types.js";
+import {
+  folderNameOf,
+  keepsUploadLabels,
+  uploadMessageOf,
+} from "./upload-labels.js";
 import { timeoutOf } from "./validation.js";
 import { ensureWorkspaceReady } from "./workspace.js";
 
@@ -42,6 +53,10 @@ const SUCCEEDED = "succeeded";
 const FAILED = "failed";
 const HINT_GAP = 2;
 const YES_FLAG = "--yes";
+const UPLOADS_BUSY = "cloud.errors.builds.uploads_busy";
+/** The longest wait a busy platform gets before the one more upload. */
+const BUSY_WAIT_MAX_S = 60;
+const SECOND_MS = 1000;
 
 /** What `deploy` works on once the folder is linked and the workspace ready. */
 interface DeployRun {
@@ -53,6 +68,11 @@ interface DeployRun {
   config: ProjectConfig;
   project: Project;
   timeoutMs: number;
+  /**
+   * What each upload says of itself: `--message`, and its folder's name.
+   * Null when the API would not keep them: the uploads go without them.
+   */
+  labels: { message: string | undefined } | null;
 }
 
 /** One deployment being followed. */
@@ -229,6 +249,75 @@ async function reportFailure(
   });
 }
 
+/**
+ * Sends a service's archive. A platform busy preparing other uploads refused
+ * it before reading it, so it is sent once more after the wait the API asks
+ * for, a minute at most.
+ */
+async function sendArchive(
+  run: DeployRun,
+  service: Service,
+  archive: Buffer,
+  labels: SourceLabels,
+) {
+  try {
+    return await run.api.deploy(service.id, archive, labels);
+  } catch (error) {
+    if (!(error instanceof CloudApiError && error.code === UPLOADS_BUSY))
+      throw error;
+    const seconds = Math.min(
+      BUSY_WAIT_MAX_S,
+      error.retryAfterS ?? BUSY_WAIT_MAX_S,
+    );
+    feedback(run.runtime, run.options, {
+      type: "deploy_retrying",
+      data: { service: service.name, retryInS: seconds },
+      level: "warn",
+      text: format("uploadsBusy", run.options.lang, {
+        service: service.name,
+        seconds: String(seconds),
+      }),
+    });
+    await run.runtime.sleep(seconds * SECOND_MS);
+    return run.api.deploy(service.id, archive, labels);
+  }
+}
+
+function noticeText(
+  { envFiles, credentialFiles }: UploadNotice,
+  service: string,
+  lang: string | undefined,
+): string {
+  const files = envFiles.join(", ");
+  const credentials = credentialFiles.join(", ");
+  if (files === "")
+    return format("credentialsRemoved", lang, { files: credentials });
+  if (credentials === "")
+    return format("envFilesLeftOut", lang, { files, service });
+  return format("envFilesLeftOutCredentialsRemoved", lang, {
+    files,
+    credentialFiles: credentials,
+    service,
+  });
+}
+
+/** Says, before the upload, which env files it leaves out and which registry files lose their credentials. */
+async function warnUploadNotice(
+  run: DeployRun,
+  service: string,
+  sourceRoot: string,
+): Promise<void> {
+  const notice = await uploadNotice(sourceRoot);
+  if (notice.envFiles.length === 0 && notice.credentialFiles.length === 0)
+    return;
+  feedback(run.runtime, run.options, {
+    type: "deploy_files_left_out",
+    data: { service, ...notice },
+    level: "warn",
+    text: noticeText(notice, service, run.options.lang),
+  });
+}
+
 async function uploadAndFollow(
   run: DeployRun,
   service: Service,
@@ -238,14 +327,19 @@ async function uploadAndFollow(
     throw new CliError("unknown_service", service.name);
   const { path, dockerfile } = run.config.services[service.name];
   const sourceRoot = await resolveServiceRoot(run.root, path);
+  await warnUploadNotice(run, service.name, sourceRoot);
   const archive = await createSourceArchive(sourceRoot, dockerfile);
-  const receipt = await run.api
-    .deploy(service.id, archive)
-    .catch((error: unknown) => {
+  const labels =
+    run.labels === null
+      ? {}
+      : { folderName: folderNameOf(sourceRoot), message: run.labels.message };
+  const receipt = await sendArchive(run, service, archive, labels).catch(
+    (error: unknown) => {
       if (error instanceof InvalidApiResponseError)
         throw new CliError(error.code, { cause: error });
       throw error;
-    });
+    },
+  );
   const followed: Followed = {
     service,
     deploymentId: receipt.deploymentId,
@@ -261,13 +355,29 @@ async function uploadAndFollow(
   }
 }
 
+/** Says which folder goes where before its upload: project, environment, service. */
+function announceUpload(run: DeployRun, serviceName: string): void {
+  if (run.options.json) {
+    record(run.runtime, "deploy_started", { service: serviceName });
+    return;
+  }
+  if (!Object.hasOwn(run.config.services, serviceName)) return;
+  const environment = productionEnvironment(run.project).name;
+  run.runtime.ui.message(
+    "info",
+    format("deployingFolder", run.options.lang, {
+      folder: resolve(run.root, run.config.services[serviceName].path),
+      target: `${run.project.slug}/${environment}/${serviceName}`,
+    }),
+  );
+}
+
 async function deployOne(
   run: DeployRun,
   serviceName: string,
 ): Promise<DeployedService> {
   const service = serviceByName(run.project, serviceName);
-  if (run.options.json)
-    record(run.runtime, "deploy_started", { service: serviceName });
+  announceUpload(run, serviceName);
   const progress = new DeployProgress(
     run.runtime,
     run.options,
@@ -381,13 +491,23 @@ export async function deploy(
   deployOptions: DeployOptions = {},
 ): Promise<void> {
   const timeoutMs = timeoutOf(deployOptions.timeout);
+  const uploadMessage = uploadMessageOf(deployOptions.message);
   const target = await prepare(runtime, options, deployOptions, requested);
   if (!target) return;
   const startedAt = runtime.now();
+  const keepsLabels = await keepsUploadLabels(target.api);
+  if (uploadMessage && !keepsLabels)
+    feedback(runtime, options, {
+      type: "deploy_message_unrecorded",
+      data: { message: uploadMessage },
+      level: "warn",
+      text: message("messageUnrecorded", options.lang),
+    });
   const run: DeployRun = {
     runtime,
     options,
     timeoutMs,
+    labels: keepsLabels ? { message: uploadMessage } : null,
     api: target.api,
     credentials: target.credentials,
     root: target.root,

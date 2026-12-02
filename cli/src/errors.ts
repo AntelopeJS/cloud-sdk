@@ -6,6 +6,8 @@ export interface CliErrorOptions {
   detail?: string;
   /** Lines printed under the reason, such as the values to choose from. */
   details?: string[];
+  /** Replace the problem's other `{name}` placeholders, by name. */
+  values?: Readonly<Record<string, string>>;
   cause?: unknown;
 }
 
@@ -17,6 +19,7 @@ export interface CliErrorOptions {
 export class CliError extends Error {
   readonly detail?: string;
   readonly details: string[];
+  readonly values: Readonly<Record<string, string>>;
 
   constructor(
     readonly code: string,
@@ -31,5 +34,6 @@ export class CliError extends Error {
     this.name = "CloudCliError";
     this.detail = parsed.detail;
     this.details = parsed.details ?? [];
+    this.values = parsed.values ?? {};
   }
 }

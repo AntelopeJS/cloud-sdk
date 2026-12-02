@@ -18,6 +18,7 @@ import type {
   LinkOptions,
   MaintenanceSetOptions,
 } from "./types.js";
+import { uploadMessageOf } from "./upload-labels.js";
 import { parseVariableAssignment } from "./variables.js";
 
 const MINUTE_MS = 60_000;
@@ -86,6 +87,7 @@ export function validateDeployArguments(
   options: DeployOptions,
 ): void {
   timeoutOf(options.timeout);
+  uploadMessageOf(options.message);
   if (options.port !== undefined && !isValidPortText(options.port))
     throw new CliError("invalid_port", options.port);
   if (options.project !== undefined && !isValidProjectSlug(options.project))

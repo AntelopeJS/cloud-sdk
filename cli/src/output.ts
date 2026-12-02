@@ -67,6 +67,18 @@ interface CliRecords {
   deploy_plan: DeployPlan & { environment: string; source: string };
   deploy_declined: DeployPlan;
   deploy_started: { service: string };
+  /** `--message` was given to an API that does not record it. */
+  deploy_message_unrecorded: { message: string };
+  deploy_retrying: { service: string; retryInS: number };
+  /**
+   * Env files the upload left out, and registry files it packed without
+   * their credentials.
+   */
+  deploy_files_left_out: {
+    service: string;
+    envFiles: string[];
+    credentialFiles: string[];
+  };
   deploy_event: { service: string; event: SseEvent };
   deploy_detached: DeploymentRecord;
   deploy_timeout: DeploymentRecord;

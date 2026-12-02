@@ -171,7 +171,7 @@ async function upload(
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<void> {
-  api.archive = await receiveTestSource(request);
+  api.archive = (await receiveTestSource(request)).archive;
   json(response, {
     status: 202,
     body: {

@@ -150,6 +150,10 @@ function deployCommand(runtime: Runtime): Command {
       "--timeout <minutes>",
       `Stop following a deployment after this long (default: ${DEFAULT_DEPLOY_TIMEOUT_MINUTES})`,
     )
+    .option(
+      "-m, --message <text>",
+      "One line on what this version changes, shown in the deployment history (200 characters at most)",
+    )
     .action(
       async (
         service: string | undefined,

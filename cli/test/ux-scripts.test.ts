@@ -9,7 +9,9 @@ import { formatDuration } from "../src/progress.js";
 import { jsonAt, parseJson, textAt } from "./json.js";
 import {
   HISTORY_PATH,
+  PROVISIONING_PATH,
   fixture,
+  provisioning,
   refusedUpload,
   reply,
   requests,
@@ -237,5 +239,49 @@ describe("C10: start-up cost", () => {
     assert.match(result, /dist\/command\.js/);
     for (const heavy of ["actions.js", "api.js", "openapi-fetch", "tar-stream"])
       assert.equal(result.includes(heavy), false, heavy);
+  });
+});
+
+describe("C9: a first deploy without a terminal", () => {
+  test("a refused first deploy shows the plan --yes would run, existing service included", async () => {
+    const current = await fixture({ isLinked: false });
+    routes["/api/cloud/projects/"] = reply(200, {
+      projects: [{ id: "project-1", slug: "demo", status: "ready" }],
+    });
+    const result = await runBinary(["deploy", "--project", "demo"], current);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /Project\s+demo \(existing\)/);
+    assert.match(
+      result.stderr,
+      /Service\s+web \(existing: the upload replaces what runs there\)/,
+    );
+    assert.match(
+      result.stderr,
+      /Deployment plan[\s\S]*ajs cloud deploy --port <port> --yes/,
+    );
+    assert.ok(!requests.some((request) => request.startsWith("POST ")));
+  });
+
+  test("a refused first deploy on a workspace still being prepared says so and refuses at once, never waiting for it", async () => {
+    const current = await fixture({ isLinked: false });
+    routes["/api/cloud/projects/"] = reply(200, {
+      projects: [{ id: "project-1", slug: "demo", status: "ready" }],
+    });
+    routes[PROVISIONING_PATH] = reply(
+      200,
+      provisioning("pending", "delivery_pending"),
+    );
+    const result = await runBinary(["deploy", "--project", "demo"], current);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /Project\s+demo \(existing\)/);
+    assert.match(result.stderr, /workspace is still being prepared/);
+    assert.match(result.stderr, /ajs cloud deploy --port <port> --yes/);
+    assert.equal(
+      requests.filter((request) => request === `GET ${PROVISIONING_PATH}`)
+        .length,
+      1,
+      "fails when the plan waits for the workspace, polling it, before the refusal",
+    );
+    assert.ok(!requests.some((request) => request.startsWith("POST ")));
   });
 });

@@ -122,11 +122,25 @@ instead of failing:
    `.antelope/cloud.json` exactly as `link` does, then uploads and follows the
    deployment like any later `deploy`.
 
+The upload leaves out `.git`, `node_modules` and `.antelope` folders, `.env`
+and `.env.*` files except `.env.example`, `.env.sample` and `.env.template`,
+and what the folder's `.cloudignore` lists; a `!` line there takes an env file
+back. An `.npmrc` or `.yarnrc.yml` is sent without the lines that set a
+registry token, its other settings kept: add the registry in the workspace's
+Private npm registries settings instead. `deploy` names the env files and the
+registry files it changed before uploading.
+
 A folder deploys when its root holds a `Dockerfile`, an `antelope.config.*`
 (AntelopeJS project) or a `package.json` (Node app started by its `start`
 script). `deploy` refuses any other folder before creating anything; the API
 then decides, and explains a refusal — a missing `start` script, a monorepo,
 an unsupported Node.js version, a source too large — with its fix.
+
+`deploy` sends the folder as a gzipped tar archive. It checks the limits the
+console checks before it sends anything: at most 100,000 files, 1 GiB for the
+files together and 95 MiB for the compressed archive. Over one, it names the
+limit and sends nothing; list what the build does not need in a
+`.cloudignore`.
 
 When a project with that name is already visible, `deploy` offers to deploy to
 it (creating the service there if it is missing) or proposes the next free
@@ -137,8 +151,10 @@ are read from the service, so there is none to show before it exists.
 `--yes` (CI) never prompts: it uses the defaults and `--project`, `--region`,
 `--port` when given, and stops without creating anything when the default name
 is taken, invalid, or not allowed. Without `--yes` and without a terminal to
-ask on, `deploy` stops before any write with exit code 2 and names the flags
-to pass:
+ask on, `deploy` prints the plan `--yes` would run, then stops at once, before
+any write, with exit code 2 and names the flags to pass. It names a workspace
+still being prepared rather than waiting for it. A service the plan marks
+`existing: the upload replaces what runs there` would be replaced:
 
 ```sh
 ajs cloud deploy --yes --project my-app --port 8080
@@ -147,6 +163,11 @@ ajs cloud deploy --yes --project my-app --port 8080
 A project named with `--project` that already exists is deployed to as-is.
 To deploy to an existing project with a custom service layout, use `link`
 first.
+
+A folder that lost its `.antelope/cloud.json` (deleted with the `.antelope`
+cache folder, for example) is linked again with
+`ajs cloud link <project> --service web=.`, naming the service it deployed to;
+`deploy --yes` prints that command when the project name is taken.
 
 A folder inside a linked one deploys with that link: the service whose path
 holds it. Name `--project` there to deploy the folder as its own service
@@ -157,6 +178,11 @@ with a `.cloudignore`:
 ```sh
 cd frontend && ajs cloud deploy frontend --yes --project my-app --port 3000
 ```
+
+A symbolic link that stays inside the folder is uploaded as a link; what it
+points to is never read. `deploy` stops before sending anything on a link that
+leads outside the folder and names it: list it in a `.cloudignore`, or replace
+it with a copy of what it points to.
 
 ### Variables
 
@@ -216,11 +242,13 @@ Choosing a window redeploys nothing. With `--json`, the three commands emit
 
 ### Following a deployment
 
-`deploy` prints each phase with the elapsed time — `uploading`, `queued` (with
+`deploy` names the folder and its `project/environment/service`, then prints
+each phase with the elapsed time — `uploading`, `queued` (with
 the queue position), `building` (with the build step), `rolling out`, `live` —
 and ends with the total time and the public URL:
 
 ```
+ℹ Deploying /home/me/my-app to my-app/production/web
 ℹ web: uploading · 0s
 ℹ web: queued · 0s
 ℹ web: building · 12s
@@ -253,6 +281,11 @@ terminal (CI logs, a pipe), the output is plain lines with no control codes,
 and a quiet phase is reported every 30 seconds
 (`web: still building · 2m 30s`).
 
+- **Message:** `-m "Fix the footer links"` describes the version in the
+  console's deployment history: one line of at most 200 characters. Each
+  upload also sends the name of its folder. A platform that does not record
+  them yet gets the folder without them, and `deploy` says the message was
+  not recorded.
 - **Timeout:** `deploy` stops following a deployment after 20 minutes
   (`--timeout <minutes>` to change it). The deployment itself keeps running:
   the command prints its console page and exits with an error.
@@ -303,7 +336,10 @@ and a quiet phase is reported every 30 seconds
 `deploy --json` emits `deploy_started`, one `deploy_event` per progress event
 from the API, then `deploy_succeeded` with `services`, `urls` and
 `durationMs`. It can also emit `workspace_not_ready`/`workspace_ready`,
-`deploy_failed`, `deploy_timeout` and `deploy_detached` (after Ctrl+C).
+`deploy_files_left_out` (`service`, `envFiles`, `credentialFiles`),
+`deploy_retrying` (a busy platform gets the upload once more, after at most
+a minute), `deploy_failed`, `deploy_timeout` and `deploy_detached` (after
+Ctrl+C).
 
 ## Sessions and endpoints
 

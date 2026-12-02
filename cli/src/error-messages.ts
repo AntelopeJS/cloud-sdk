@@ -23,9 +23,12 @@ const CORE_ERROR_CODES = new Map([
 const UNAUTHORIZED_STATUS = 401;
 const FORBIDDEN_STATUS = 403;
 const CONFLICT_STATUS = 409;
+const PAYLOAD_TOO_LARGE_STATUS = 413;
 const TOO_MANY_REQUESTS_STATUS = 429;
 const SERVER_ERROR_STATUS = 500;
 const QUOTA_ERROR_PREFIX = "cloud.errors.limits.";
+const MISSING_CAPABILITY = "cloud.errors.access.missing_capability";
+const DEPLOY_ACTION = "deploy";
 
 /**
  * Failures of the command line itself: nothing was attempted, and the run
@@ -34,6 +37,7 @@ const QUOTA_ERROR_PREFIX = "cloud.errors.limits.";
 const USAGE_CODES = new Set([
   "invalid_api_url",
   "invalid_timeout",
+  "invalid_upload_message",
   "invalid_port",
   "invalid_project_slug",
   "invalid_service_name",
@@ -65,14 +69,28 @@ const API_PROBLEMS = new Map<string, string>([
   ["cloud.errors.settings.invalid_shared_paths", "api.invalidSharedPaths"],
   ["cloud.errors.settings.not_a_repository_source", "api.notARepositorySource"],
   ["cloud.errors.builds.unsupported_source_archive", "api.unreadableSource"],
+  ["cloud.errors.builds.invalid_upload_message", "invalid_upload_message"],
   ["cloud.errors.builds.no_build_recipe", "api.unbuildable"],
   ["cloud.errors.builds.missing_start_script", "api.missingStartScript"],
   ["cloud.errors.builds.monorepo_unsupported", "api.monorepoUnsupported"],
+  [
+    "cloud.errors.builds.monorepo_unsupported_upload",
+    "api.monorepoUploadUnsupported",
+  ],
+  [
+    "cloud.errors.builds.workspace_dependencies_unsupported_upload",
+    "api.workspaceDependenciesUploadUnsupported",
+  ],
+  ["cloud.errors.builds.source_too_large_upload", "api.expandedUploadTooLarge"],
+  ["cloud.errors.builds.uploads_busy", "api.uploadsBusy"],
+  ["cloud.errors.builds.upload_stalled", "api.uploadStalled"],
   [
     "cloud.errors.builds.node_version_unsupported",
     "api.nodeVersionUnsupported",
   ],
   ["cloud.errors.builds.source_too_large", "api.sourceTooLarge"],
+  ["cloud.errors.builds.invalid_upload", "api.invalidUpload"],
+  ["cloud.errors.limits.upload_bytes", "api.uploadLimit"],
   ["cloud.errors.builds.submodules_unsupported", "api.submodulesUnsupported"],
   ["cloud.errors.builds.lfs_unsupported", "api.lfsUnsupported"],
   ["cloud.errors.settings.plain_variable_limit", "api.plainVariableLimit"],
@@ -145,10 +163,23 @@ function isQuota(error: CloudApiError): boolean {
   );
 }
 
+/** A 403 naming the deploy right, which a member who sees the service lacks. */
+function isMissingDeployRight(error: CloudApiError): boolean {
+  return (
+    error.code === MISSING_CAPABILITY &&
+    Object.hasOwn(error.params, "permission") &&
+    error.params.permission.endsWith(DEPLOY_ACTION)
+  );
+}
+
 /** The problem key of an API refusal, from its code first, then its status. */
 function apiProblemKey(error: CloudApiError): string {
   const known = API_PROBLEMS.get(error.code);
+  if (known === "api.uploadLimit" && Object.hasOwn(error.params, "limit"))
+    return "api.uploadOverLimit";
   if (known) return known;
+  if (isMissingDeployRight(error)) return "api.deployRight";
+  if (error.status === PAYLOAD_TOO_LARGE_STATUS) return "api.archiveTooLarge";
   if (error.status === UNAUTHORIZED_STATUS) return "api.sessionExpired";
   if (error.status === FORBIDDEN_STATUS) return "api.permission";
   if (isQuota(error)) return "api.quota";
@@ -181,7 +212,10 @@ function describeNetworkError(error: Error, lang?: string): CliProblem {
 }
 
 function describeCliError(error: CliError, lang?: string): CliProblem {
-  const problem = problemOf(error.code, lang, { detail: error.detail ?? "" });
+  const problem = problemOf(error.code, lang, {
+    ...error.values,
+    detail: error.detail ?? "",
+  });
   return {
     ...problem,
     details: error.details.length ? error.details : undefined,

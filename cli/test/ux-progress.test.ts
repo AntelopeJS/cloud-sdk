@@ -58,6 +58,7 @@ describe("C5: deploy progress", () => {
     const current = await fixture();
     await run(current.runtime, ["deploy"]);
     assert.deepEqual(current.streams.stderr, [
+      `ℹ Deploying ${current.root} to demo/production/web`,
       "ℹ web: uploading · 0s",
       "ℹ web: queued · 0s",
       "ℹ web: queued (position in queue: 2) · 0s",
@@ -134,7 +135,7 @@ describe("C5: deploy progress", () => {
       ].join(""),
     );
     await run(current.runtime, ["deploy"]);
-    assert.deepEqual(current.streams.stderr.slice(0, 5), [
+    assert.deepEqual(current.streams.stderr.slice(1, 6), [
       "ℹ web: uploading · 0s",
       "ℹ web: queued · 0s",
       "ℹ web: building · 0s",

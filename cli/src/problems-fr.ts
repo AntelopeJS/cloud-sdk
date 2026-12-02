@@ -136,6 +136,14 @@ export const FR: ProblemTexts = {
     title: "Le chemin de service « {detail} » est hors du dossier du projet",
     fixes: ["Indiquez un chemin dans le dossier du projet, comme apps/api"],
   },
+  source_link_outside: {
+    title: "Le lien « {detail} » pointe hors du dossier",
+    reason:
+      "L’envoi garde un lien qui reste dans le dossier et ne suit jamais celui qui en sort.",
+    fixes: [
+      "Listez le lien dans un .cloudignore, ou remplacez-le par une copie de sa cible",
+    ],
+  },
   project_has_no_environment: {
     title: "Le projet n’a aucun environnement où déployer",
     fixes: ["Vérifiez le projet dans la console"],
@@ -189,8 +197,8 @@ export const FR: ProblemTexts = {
     reason:
       "--yes ne déploie jamais sur un projet existant sans qu’on le lui demande.",
     fixes: [
-      "Passez --project {detail} pour y déployer, ou --project avec un autre nom",
-      "Ou lancez d’abord ajs-cloud link {detail}",
+      "Si ce dossier y a déjà été déployé et a perdu son .antelope/cloud.json, lancez ajs-cloud link {detail} --service {service}=. pour le relier à nouveau",
+      "Ou passez --project {detail} pour y déployer, ou --project avec un autre nom",
     ],
   },
   project_creation_forbidden: {

@@ -20,6 +20,7 @@ const MESSAGES = {
     confirmPlan: "Create and deploy?",
     created: "Created",
     existing: "existing",
+    existingReplaced: "existing: the upload replaces what runs there",
     invalidPort: "Use a port between 1 and 65535.",
     invalidServiceName:
       "Use lowercase letters, digits and dashes for the service name.",
@@ -54,6 +55,8 @@ const MESSAGES = {
     waiting: "Waiting for the approval in your browser",
     loginBusy:
       "Too many login requests from your network: trying again in {seconds} s",
+    uploadsBusy:
+      "{service}: the platform is busy preparing other uploads, sending again in {seconds} s",
     browserUnavailable: "No browser could be opened: open the link above",
     loginNext: "deploy the app of the current folder",
     workspace: "Workspace",
@@ -67,7 +70,10 @@ const MESSAGES = {
     alreadyLoggedOut: "You were not logged in",
     workspacePreparing: "Waiting for your workspace to be prepared",
     workspaceNowReady: "Workspace ready",
+    workspaceStillPreparing:
+      "Your workspace is still being prepared. A deploy waits for it before it creates anything.",
     deployingNow: "deploying",
+    deployingFolder: "Deploying {folder} to {target}",
     phaseUploading: "uploading",
     phaseQueued: "queued",
     phaseBuilding: "building",
@@ -78,9 +84,17 @@ const MESSAGES = {
     phaseCancelled: "cancelled",
     queuePosition: "position in queue:",
     stillRunning: "still",
+    envFilesLeftOut:
+      "The upload leaves out {files}: a value the build reads from them is missing. To send one, add a line such as !.env.production to .cloudignore, or set its values with ajs-cloud env set {service} KEY=value --build-time.",
+    credentialsRemoved:
+      "The upload removes the registry credentials from {files}, which the image would carry, and keeps their other settings. Add the registry and its token in the workspace's Private npm registries settings: builds read them from there, outside the image.",
+    envFilesLeftOutCredentialsRemoved:
+      "The upload leaves out {files} and removes the registry credentials from {credentialFiles}, which the image would carry. To send an env file, add a line such as !.env.production to .cloudignore, or set its values with ajs-cloud env set {service} KEY=value --build-time. Add the registry and its token in the workspace's Private npm registries settings.",
     detached: "Stopped following: the deployment keeps running on the platform",
     detachedStatus: "check where it is",
     detachedLogs: "read the service logs",
+    messageUnrecorded:
+      "This platform does not record deploy messages yet: the version deploys without its message",
     detachedConsole: "or open",
     failureReason: "Reason:",
     platformFailure: "a platform error, not your code: deploy again",
@@ -145,6 +159,7 @@ const MESSAGES = {
     confirmPlan: "Créer et déployer ?",
     created: "Créé",
     existing: "existant",
+    existingReplaced: "existant : l’envoi remplace ce qui y tourne",
     invalidPort: "Indiquez un port entre 1 et 65535.",
     invalidServiceName:
       "Utilisez des minuscules, des chiffres et des tirets pour le nom du service.",
@@ -179,6 +194,8 @@ const MESSAGES = {
     waiting: "En attente de l’approbation dans le navigateur",
     loginBusy:
       "Trop de demandes de connexion depuis votre réseau : nouvel essai dans {seconds} s",
+    uploadsBusy:
+      "{service} : la plateforme prépare d’autres envois, nouvel envoi dans {seconds} s",
     browserUnavailable:
       "Aucun navigateur n’a pu être ouvert : ouvrez le lien ci-dessus",
     loginNext: "déployer l’app du dossier courant",
@@ -193,7 +210,10 @@ const MESSAGES = {
     alreadyLoggedOut: "Vous n’étiez pas connecté",
     workspacePreparing: "Attente de la préparation de votre espace de travail",
     workspaceNowReady: "Espace de travail prêt",
+    workspaceStillPreparing:
+      "Votre espace de travail est encore en préparation. Un déploiement l’attend avant de créer quoi que ce soit.",
     deployingNow: "déploiement en cours",
+    deployingFolder: "Déploiement de {folder} vers {target}",
     phaseUploading: "envoi",
     phaseQueued: "en file d’attente",
     phaseBuilding: "construction",
@@ -204,9 +224,17 @@ const MESSAGES = {
     phaseCancelled: "annulé",
     queuePosition: "position dans la file :",
     stillRunning: "toujours",
+    envFilesLeftOut:
+      "L’envoi laisse de côté {files} : une valeur que le build y lit manque. Pour en envoyer un, ajoutez une ligne comme !.env.production au .cloudignore, ou donnez ses valeurs avec ajs-cloud env set {service} CLE=valeur --build-time.",
+    credentialsRemoved:
+      "L’envoi retire les identifiants de registre de {files}, que l’image emporterait, et garde leurs autres réglages. Ajoutez le registre et son jeton dans les réglages Registres npm privés de l’espace de travail : les constructions les y lisent, hors de l’image.",
+    envFilesLeftOutCredentialsRemoved:
+      "L’envoi laisse de côté {files} et retire les identifiants de registre de {credentialFiles}, que l’image emporterait. Pour envoyer un fichier .env, ajoutez une ligne comme !.env.production au .cloudignore, ou donnez ses valeurs avec ajs-cloud env set {service} CLE=valeur --build-time. Ajoutez le registre et son jeton dans les réglages Registres npm privés de l’espace de travail.",
     detached: "Suivi interrompu : le déploiement continue sur la plateforme",
     detachedStatus: "voir où il en est",
     detachedLogs: "lire les logs du service",
+    messageUnrecorded:
+      "Cette plateforme n'enregistre pas encore les messages de déploiement : la version est déployée sans son message",
     detachedConsole: "ou ouvrez",
     failureReason: "Raison :",
     platformFailure: "erreur de la plateforme, pas de votre code : redéployez",

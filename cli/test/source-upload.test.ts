@@ -76,13 +76,26 @@ test("requires a non-empty file named source", async () => {
   assert.equal(await statusOf(sourceForm(1, "archive")), INVALID_UPLOAD);
 });
 
-test("rejects additional files and text fields", async () => {
+test("rejects additional files", async () => {
   const files = sourceForm();
   files.append("source", new Blob(["extra"]), "extra.tar");
   assert.equal(await statusOf(files), INVALID_UPLOAD);
-  const fields = sourceForm();
-  fields.append("extra", "value");
-  assert.equal(await statusOf(fields), INVALID_UPLOAD);
+});
+
+test("reads text fields before or after the archive, refuses one named twice", async () => {
+  const before = new FormData();
+  before.append("folderName", "site");
+  for (const [name, value] of sourceForm().entries())
+    before.append(name, value);
+  assert.equal(await statusOf(before), ACCEPTED);
+  const afterSource = sourceForm();
+  afterSource.append("folderName", "site");
+  assert.equal(await statusOf(afterSource), ACCEPTED);
+  const twice = new FormData();
+  twice.append("message", "a");
+  twice.append("message", "b");
+  for (const [name, value] of sourceForm().entries()) twice.append(name, value);
+  assert.equal(await statusOf(twice), INVALID_UPLOAD);
 });
 
 test("enforces the parser file limit independently of multipart overhead", async () => {
