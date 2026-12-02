@@ -44,19 +44,25 @@ export function exchangeDeviceCode(
   });
 }
 
+/** How long logout waits for the API to confirm a revocation. */
+const REVOKE_WAIT_MS = 10_000;
+
 /**
  * Revokes a saved session's token at the API that issued it. True once the
  * token no longer works there: revoked now, or refused already (401). False
  * when the API did not confirm it: one that predates the route (404), an
- * error, or no answer at all.
+ * error, or no answer within `waitMs`.
  */
 export async function revokeSavedToken(
   credentials: Credentials,
+  waitMs = REVOKE_WAIT_MS,
 ): Promise<boolean> {
+  const send = endpointFetch(credentials.apiUrl);
   try {
     await revokeToken(credentials.token, {
       baseUrl: credentials.apiUrl,
-      fetch: endpointFetch(credentials.apiUrl),
+      fetch: (input, init) =>
+        send(input, { ...init, signal: AbortSignal.timeout(waitMs) }),
     });
     return true;
   } catch (error) {
