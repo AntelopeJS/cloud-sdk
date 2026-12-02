@@ -101,27 +101,43 @@ describe("source archive: compression and limits", () => {
     assert.equal(sent?.reason, "Compressed, the folder weighs 96.0 MiB.");
   });
 
-  test("answers a too-large refusal of the server with the same message", () => {
-    const local = describeFailure(
-      new CliError("source_archive_too_large", "96.0 MiB"),
-      "en",
-    );
-    for (const refused of [
-      new CloudApiError(413, "Payload Too Large"),
-      new CloudApiError(400, "cloud.errors.builds.invalid_upload"),
-    ]) {
-      const problem = describeApiError(refused, "en");
-      assert.equal(problem.title, local?.title);
-      assert.deepEqual(problem.fixes, local?.fixes);
-    }
-    const plan = describeApiError(
-      new CloudApiError(409, "cloud.errors.limits.upload_bytes"),
-      "fr",
+  test("names the upload limit the server sends with its 413", () => {
+    const refused = new CloudApiError(
+      413,
+      "cloud.errors.limits.upload_bytes",
+      undefined,
+      { limit: "50 MiB" },
     );
     assert.equal(
-      plan.title,
-      "Cet envoi dépasse la taille que le forfait autorise",
+      describeApiError(refused, "en").title,
+      "This upload is larger than 50 MiB, the most one deploy may send",
     );
-    assert.match(plan.fixes?.[0] ?? "", /\.cloudignore/);
+    const fr = describeApiError(refused, "fr");
+    assert.equal(
+      fr.title,
+      "Cet envoi dépasse 50 MiB, le maximum qu’un déploiement peut envoyer",
+    );
+    assert.match(fr.fixes?.[0] ?? "", /\.cloudignore/);
+    const older = describeApiError(
+      new CloudApiError(409, "cloud.errors.limits.upload_bytes"),
+      "en",
+    );
+    assert.equal(older.title, "This upload is larger than the plan allows");
+    const proxy = describeApiError(new CloudApiError(413, "Payload Too Large"));
+    assert.equal(proxy.title, "The upload is larger than the API accepts");
+  });
+
+  test("tells a malformed upload apart from a too-large one", () => {
+    for (const lang of ["en", "fr"]) {
+      const problem = describeApiError(
+        new CloudApiError(400, "cloud.errors.builds.invalid_upload"),
+        lang,
+      );
+      assert.doesNotMatch(
+        [problem.title, ...(problem.fixes ?? [])].join(" "),
+        /MiB|Mio|cloudignore/,
+      );
+      assert.match(problem.title, /API/);
+    }
   });
 });

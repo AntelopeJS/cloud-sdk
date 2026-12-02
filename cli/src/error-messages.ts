@@ -74,7 +74,7 @@ const API_PROBLEMS = new Map<string, string>([
     "api.nodeVersionUnsupported",
   ],
   ["cloud.errors.builds.source_too_large", "api.sourceTooLarge"],
-  ["cloud.errors.builds.invalid_upload", "api.archiveTooLarge"],
+  ["cloud.errors.builds.invalid_upload", "api.invalidUpload"],
   ["cloud.errors.limits.upload_bytes", "api.uploadLimit"],
   ["cloud.errors.builds.submodules_unsupported", "api.submodulesUnsupported"],
   ["cloud.errors.builds.lfs_unsupported", "api.lfsUnsupported"],
@@ -151,6 +151,8 @@ function isQuota(error: CloudApiError): boolean {
 /** The problem key of an API refusal, from its code first, then its status. */
 function apiProblemKey(error: CloudApiError): string {
   const known = API_PROBLEMS.get(error.code);
+  if (known === "api.uploadLimit" && Object.hasOwn(error.params, "limit"))
+    return "api.uploadOverLimit";
   if (known) return known;
   if (error.status === PAYLOAD_TOO_LARGE_STATUS) return "api.archiveTooLarge";
   if (error.status === UNAUTHORIZED_STATUS) return "api.sessionExpired";

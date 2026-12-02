@@ -2,6 +2,7 @@ import type { ProblemText, ProblemTexts } from "./problem-text.js";
 
 const CLOUDIGNORE_FIX =
   "Listez ce dont le build n’a pas besoin dans un .cloudignore, comme les sorties de build ou les données de test";
+const UPGRADE_FIX = "Ou changez de forfait dans la console";
 const ARCHIVE_TOO_LARGE: ProblemText = {
   title: "L’archive dépasse 95 Mio",
   fixes: [CLOUDIGNORE_FIX],
@@ -23,9 +24,25 @@ export const SOURCE_FR: ProblemTexts = {
     ...ARCHIVE_TOO_LARGE,
     reason: "Compressé, le dossier fait {detail}.",
   },
-  "api.archiveTooLarge": ARCHIVE_TOO_LARGE,
+  "api.archiveTooLarge": {
+    title: "L’envoi dépasse la taille que l’API accepte",
+    fixes: [CLOUDIGNORE_FIX],
+  },
   "api.uploadLimit": {
     title: "Cet envoi dépasse la taille que le forfait autorise",
-    fixes: [CLOUDIGNORE_FIX, "Ou changez de forfait dans la console"],
+    fixes: [CLOUDIGNORE_FIX, UPGRADE_FIX],
+  },
+  "api.uploadOverLimit": {
+    title:
+      "Cet envoi dépasse {limit}, le maximum qu’un déploiement peut envoyer",
+    fixes: [CLOUDIGNORE_FIX, UPGRADE_FIX],
+  },
+  "api.invalidUpload": {
+    title: "L’API n’a pas pu lire l’envoi",
+    reason: "Rien n’a été déployé.",
+    fixes: [
+      "Relancez ajs-cloud deploy",
+      "Si l’échec se répète, vérifiez qu’aucun proxy entre cette machine et l’API ne réécrit la requête",
+    ],
   },
 };

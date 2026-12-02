@@ -2,6 +2,7 @@ import type { ProblemText, ProblemTexts } from "./problem-text.js";
 
 const CLOUDIGNORE_FIX =
   "List what the build does not need in a .cloudignore, such as build output or test data";
+const UPGRADE_FIX = "Or upgrade the plan in the console";
 const ARCHIVE_TOO_LARGE: ProblemText = {
   title: "The archive exceeds 95 MiB",
   fixes: [CLOUDIGNORE_FIX],
@@ -23,9 +24,24 @@ export const SOURCE_EN: ProblemTexts = {
     ...ARCHIVE_TOO_LARGE,
     reason: "Compressed, the folder weighs {detail}.",
   },
-  "api.archiveTooLarge": ARCHIVE_TOO_LARGE,
+  "api.archiveTooLarge": {
+    title: "The upload is larger than the API accepts",
+    fixes: [CLOUDIGNORE_FIX],
+  },
   "api.uploadLimit": {
     title: "This upload is larger than the plan allows",
-    fixes: [CLOUDIGNORE_FIX, "Or upgrade the plan in the console"],
+    fixes: [CLOUDIGNORE_FIX, UPGRADE_FIX],
+  },
+  "api.uploadOverLimit": {
+    title: "This upload is larger than {limit}, the most one deploy may send",
+    fixes: [CLOUDIGNORE_FIX, UPGRADE_FIX],
+  },
+  "api.invalidUpload": {
+    title: "The API could not read the upload",
+    reason: "Nothing was deployed.",
+    fixes: [
+      "Run ajs-cloud deploy again",
+      "If it fails again, check that no proxy between this machine and the API rewrites the request",
+    ],
   },
 };
