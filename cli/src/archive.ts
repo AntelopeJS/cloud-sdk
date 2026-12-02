@@ -1,5 +1,12 @@
-import { lstat, readdir, readFile, realpath } from "node:fs/promises";
-import { isAbsolute, join, relative, sep } from "node:path";
+import {
+  lstat,
+  readdir,
+  readFile,
+  readlink,
+  realpath,
+  stat,
+} from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { buffer } from "node:stream/consumers";
 import ignore from "ignore";
 import { pack } from "tar-stream";
@@ -73,9 +80,42 @@ async function containedDockerfile(
   return path;
 }
 
+function isOutside(folder: string, path: string): boolean {
+  const inside = relative(folder, path);
+  return inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside);
+}
+
+/**
+ * The target a link of the folder is packed with: relative and
+ * `/`-separated, as the platform accepts it, to where the link resolves.
+ * Null when that is outside the folder. Only the path is resolved: what a
+ * link points to is never read.
+ *
+ * @param folder The service folder, its real path
+ * @param name The link's path in the archive
+ */
+async function containedLinkTarget(
+  folder: string,
+  name: string,
+): Promise<string | null> {
+  const path = join(folder, name);
+  const at = dirname(path);
+  const reached = await realpath(path).catch(async (error: unknown) => {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT")
+      return resolve(at, await readlink(path));
+    throw error;
+  });
+  if (isOutside(folder, reached)) return null;
+  return tarName(relative(at, reached)) || ".";
+}
+
 /**
  * The service folder as a tar archive. With `dockerfile`, that file is packed
- * as the archive's `Dockerfile`, in place of the folder's own.
+ * as the archive's `Dockerfile`, in place of the folder's own. A link that
+ * stays inside the folder is packed as a link.
+ *
+ * @throws CliError `source_link_outside` naming the links that leave the
+ * folder, before any file is read.
  */
 export async function createSourceArchive(
   root: string,
@@ -86,22 +126,42 @@ export async function createSourceArchive(
     : undefined;
   const filter = ignore().add(await ignoreRules(root));
   const listed = await filesUnder(root, filter);
-  const files = dockerfile
+  const names = dockerfile
     ? [...new Set([...listed, DOCKERFILE])].sort()
     : listed;
+  const folder = await realpath(root);
+  const entries = await Promise.all(
+    names.map(async (name) => {
+      if (suppliedDockerfile && name === DOCKERFILE) {
+        const path = suppliedDockerfile;
+        return { name, path, stats: await stat(path), linkname: null };
+      }
+      const path = join(root, name);
+      const stats = await lstat(path);
+      const linkname = stats.isSymbolicLink()
+        ? await containedLinkTarget(folder, name)
+        : null;
+      return { name, path, stats, linkname };
+    }),
+  );
+  const escaping = entries
+    .filter((entry) => entry.stats.isSymbolicLink() && entry.linkname === null)
+    .map((entry) => entry.name);
+  if (escaping.length > 0) {
+    throw new CliError("source_link_outside", {
+      detail: escaping[0],
+      details: escaping.length > 1 ? escaping : [],
+    });
+  }
   const archive = pack();
   const complete = buffer(archive);
-  for (const file of files) {
-    const path =
-      suppliedDockerfile && file === DOCKERFILE
-        ? suppliedDockerfile
-        : join(root, file);
-    const stats = await lstat(path);
-    if (!stats.isFile()) continue;
-    archive.entry(
-      { name: tarName(file), mode: stats.mode, mtime: ENTRY_MTIME },
-      await readFile(path),
-    );
+  for (const { name, path, stats, linkname } of entries) {
+    const header = { name, mode: stats.mode, mtime: ENTRY_MTIME };
+    if (linkname !== null) {
+      archive.entry({ ...header, type: "symlink", linkname });
+    } else if (stats.isFile()) {
+      archive.entry(header, await readFile(path));
+    }
   }
   archive.finalize();
   return complete;

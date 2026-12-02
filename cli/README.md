@@ -158,6 +158,11 @@ with a `.cloudignore`:
 cd frontend && ajs cloud deploy frontend --yes --project my-app --port 3000
 ```
 
+A symbolic link that stays inside the folder is uploaded as a link; what it
+points to is never read. `deploy` stops before sending anything on a link that
+leads outside the folder and names it: list it in a `.cloudignore`, or replace
+it with a copy of what it points to.
+
 ### Variables
 
 `env` reads and sets the variables of the linked project's services, in its
