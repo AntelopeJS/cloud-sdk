@@ -23,6 +23,7 @@ const CORE_ERROR_CODES = new Map([
 const UNAUTHORIZED_STATUS = 401;
 const FORBIDDEN_STATUS = 403;
 const CONFLICT_STATUS = 409;
+const PAYLOAD_TOO_LARGE_STATUS = 413;
 const TOO_MANY_REQUESTS_STATUS = 429;
 const SERVER_ERROR_STATUS = 500;
 const QUOTA_ERROR_PREFIX = "cloud.errors.limits.";
@@ -73,6 +74,8 @@ const API_PROBLEMS = new Map<string, string>([
     "api.nodeVersionUnsupported",
   ],
   ["cloud.errors.builds.source_too_large", "api.sourceTooLarge"],
+  ["cloud.errors.builds.invalid_upload", "api.invalidUpload"],
+  ["cloud.errors.limits.upload_bytes", "api.uploadLimit"],
   ["cloud.errors.builds.submodules_unsupported", "api.submodulesUnsupported"],
   ["cloud.errors.builds.lfs_unsupported", "api.lfsUnsupported"],
   ["cloud.errors.settings.plain_variable_limit", "api.plainVariableLimit"],
@@ -148,7 +151,10 @@ function isQuota(error: CloudApiError): boolean {
 /** The problem key of an API refusal, from its code first, then its status. */
 function apiProblemKey(error: CloudApiError): string {
   const known = API_PROBLEMS.get(error.code);
+  if (known === "api.uploadLimit" && Object.hasOwn(error.params, "limit"))
+    return "api.uploadOverLimit";
   if (known) return known;
+  if (error.status === PAYLOAD_TOO_LARGE_STATUS) return "api.archiveTooLarge";
   if (error.status === UNAUTHORIZED_STATUS) return "api.sessionExpired";
   if (error.status === FORBIDDEN_STATUS) return "api.permission";
   if (isQuota(error)) return "api.quota";

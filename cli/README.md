@@ -136,6 +136,12 @@ script). `deploy` refuses any other folder before creating anything; the API
 then decides, and explains a refusal — a missing `start` script, a monorepo,
 an unsupported Node.js version, a source too large — with its fix.
 
+`deploy` sends the folder as a gzipped tar archive. It checks the limits the
+console checks before it sends anything: at most 100,000 files, 1 GiB for the
+files together and 95 MiB for the compressed archive. Over one, it names the
+limit and sends nothing; list what the build does not need in a
+`.cloudignore`.
+
 When a project with that name is already visible, `deploy` offers to deploy to
 it (creating the service there if it is missing) or proposes the next free
 name. A name held by a project outside your scope is answered the same way.
