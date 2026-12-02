@@ -192,8 +192,8 @@ export const EN: ProblemTexts = {
     title: "The project {detail} already exists in this workspace",
     reason: "--yes never deploys to an existing project it was not told to.",
     fixes: [
-      "Pass --project {detail} to deploy to it, or --project with another name",
-      "Or run ajs-cloud link {detail} first",
+      "If this folder deployed to it before and lost its .antelope/cloud.json, run ajs-cloud link {detail} --service {service}=. to link it again",
+      "Or pass --project {detail} to deploy to it, or --project with another name",
     ],
   },
   project_creation_forbidden: {
