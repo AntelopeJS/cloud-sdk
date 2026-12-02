@@ -303,22 +303,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DeviceToken' }
         default: { $ref: '#/components/responses/Error' }
-  /api/cloud/features:
-    get:
-      operationId: readEnabledFeatures
-      description: The feature flags this API turns on, such as builds.upload-history. Needs no sign-in.
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [enabled]
-                properties:
-                  enabled:
-                    type: array
-                    items: { type: string }
-        default: { $ref: '#/components/responses/Error' }
+  /api/cloud/features: { $ref: 'features.yaml#/paths/features' }
   /api/cloud/projects/: { $ref: 'projects.yaml#/paths/projects' }
   /api/cloud/projects/{projectId}:
     get:
