@@ -1,14 +1,39 @@
 import { type Stats } from "node:fs";
 import { lstat, readdir, readFile, realpath } from "node:fs/promises";
-import { isAbsolute, join, relative, sep } from "node:path";
+import { isAbsolute, join, posix, relative, sep } from "node:path";
 import { buffer } from "node:stream/consumers";
 import { createGzip } from "node:zlib";
-import ignore from "ignore";
+import ignore, { type Ignore } from "ignore";
 import { pack } from "tar-stream";
 import { CliError } from "./errors.js";
 
 const DEFAULT_IGNORES = [".git", "node_modules", ".antelope"];
 const DEFAULT_IGNORE_SET = new Set(DEFAULT_IGNORES);
+/**
+ * Gitignore lines read ahead of the folder's `.cloudignore`, which can take a
+ * file back with `!`: env files hold secrets, their templates do not. The
+ * console and the platform apply the same lines.
+ */
+const ENV_RULES = [
+  ".env",
+  ".env.*",
+  "!.env.example",
+  "!.env.sample",
+  "!.env.template",
+];
+const DEFAULT_RULES = [...DEFAULT_IGNORES, ...ENV_RULES];
+const ENV_FILES = ignore().add(ENV_RULES);
+/**
+ * Files read for registry credentials, and their rule: the platform and the
+ * console (`src/builds/context-exclusions.ts` in AntelopeJS/cloud) apply the
+ * same, byte for byte.
+ */
+const REGISTRY_CONFIG_NAMES = new Set([".npmrc", ".yarnrc.yml"]);
+/** A line of `.npmrc` or `.yarnrc.yml` setting a credential, and its value. */
+const CREDENTIAL_SETTING =
+  /^\s*(?:\S*:)?(?:_authToken|_auth|_password|npmAuthToken|npmAuthIdent)\s*[=:]\s*["']?([^"'\s]*)/;
+/** A value npm or Yarn reads from the environment: the file holds no secret. */
+const ENVIRONMENT_REFERENCE = /^\$\{[^}]*\}$/;
 /** Every entry gets the same mtime so the same tree always packs to the same bytes. */
 const ENTRY_MTIME = new Date(0);
 const BYTES_PER_MIB = 1024 * 1024;
@@ -41,23 +66,24 @@ interface PackedFile {
   path: string;
   stats: Stats;
 }
+const EVERY_FILE: Pick<Ignore, "ignores"> = { ignores: () => false };
 
 async function ignoreRules(root: string): Promise<string[]> {
   try {
     return [
-      ...DEFAULT_IGNORES,
+      ...DEFAULT_RULES,
       ...(await readFile(join(root, ".cloudignore"), "utf8")).split("\n"),
     ];
   } catch (error) {
     if (!(error instanceof Error && "code" in error && error.code === "ENOENT"))
       throw error;
-    return DEFAULT_IGNORES;
+    return DEFAULT_RULES;
   }
 }
 
 async function filesUnder(
   root: string,
-  filter: ReturnType<typeof ignore>,
+  filter: Pick<Ignore, "ignores">,
   directory = root,
 ): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -112,6 +138,74 @@ function sizeOf(bytes: number): string {
 }
 
 /**
+ * A registry file without its credentials: every line setting a token, a
+ * password or basic credentials goes, with the lines indented under it, where
+ * YAML carries on a value; every other line stays as written. A value read
+ * from the environment (`${NPM_TOKEN}`) is no credential.
+ *
+ * @returns The text to pack; null when the file sets no credential
+ */
+function withoutCredentials(text: string): string | null {
+  const lines = text.split("\n");
+  let removedIndent = -1;
+  const kept = lines.filter((line) => {
+    const indent = line.search(/\S/);
+    if (indent === -1) return true;
+    if (removedIndent !== -1 && indent > removedIndent) return false;
+    const value = CREDENTIAL_SETTING.exec(line)?.[1];
+    const isCredential =
+      value !== undefined && !ENVIRONMENT_REFERENCE.test(value);
+    removedIndent = isCredential ? indent : -1;
+    return !isCredential;
+  });
+  return kept.length === lines.length ? null : kept.join("\n");
+}
+
+/** Whether a packed file is a registry file, by its name. */
+function isRegistryConfig(name: string): boolean {
+  return REGISTRY_CONFIG_NAMES.has(posix.basename(name));
+}
+
+/** A kept file's content as packed: a registry file loses its credentials. */
+async function packedContent(name: string, path: string): Promise<Buffer> {
+  const content = await readFile(path);
+  if (!isRegistryConfig(name)) return content;
+  const kept = withoutCredentials(content.toString("utf8"));
+  return kept === null ? content : Buffer.from(kept);
+}
+
+/** What packing a folder leaves out or changes that the user is told of. */
+export interface UploadNotice {
+  /** Env files the rules leave out, which the build may read. */
+  envFiles: string[];
+  /**
+   * `.npmrc` and `.yarnrc.yml` files packed without the lines that set a
+   * registry credential: the image would carry them.
+   */
+  credentialFiles: string[];
+}
+
+/** What {@link createSourceArchive} leaves out of the folder, or changes. */
+export async function uploadNotice(root: string): Promise<UploadNotice> {
+  const filter = ignore().add(await ignoreRules(root));
+  const names = await filesUnder(root, EVERY_FILE);
+  const envFiles = names.filter(
+    (name) => filter.ignores(name) && ENV_FILES.ignores(name),
+  );
+  const kept = names.filter((name) => !filter.ignores(name));
+  const changed = await Promise.all(
+    kept.map(async (name) => {
+      const path = join(root, name);
+      if (!isRegistryConfig(name)) return [];
+      if (!(await lstat(path)).isFile()) return [];
+      const content = await readFile(path, "utf8");
+      return withoutCredentials(content) === null ? [] : [name];
+    }),
+  );
+  return { envFiles, credentialFiles: changed.flat() };
+}
+
+/**
  * @throws CliError `source_too_many_files` or `source_too_large`, with what
  * the folder holds, before any file is read.
  */
@@ -161,7 +255,7 @@ export async function createSourceArchive(
   for (const file of files) {
     archive.entry(
       { name: file.name, mode: file.stats.mode, mtime: ENTRY_MTIME },
-      await readFile(file.path),
+      await packedContent(file.name, file.path),
     );
   }
   archive.finalize();

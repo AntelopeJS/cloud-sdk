@@ -246,7 +246,9 @@ function project() {
           )
           .map((service) => ({
             ...service,
-            linkedServiceIds: state.links[service.id] ?? [],
+            linkedServiceIds: Object.hasOwn(state.links, service.id)
+              ? state.links[service.id]
+              : [],
           })),
       },
     ],
