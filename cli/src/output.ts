@@ -67,6 +67,7 @@ interface CliRecords {
   deploy_plan: DeployPlan & { environment: string; source: string };
   deploy_declined: DeployPlan;
   deploy_started: { service: string };
+  deploy_retrying: { service: string; retryInS: number };
   deploy_event: { service: string; event: SseEvent };
   deploy_detached: DeploymentRecord;
   deploy_timeout: DeploymentRecord;

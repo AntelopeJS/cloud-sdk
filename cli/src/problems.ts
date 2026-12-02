@@ -4,10 +4,12 @@ import { EN } from "./problems-en.js";
 import { FR } from "./problems-fr.js";
 import { MAINTENANCE_EN } from "./problems-maintenance-en.js";
 import { MAINTENANCE_FR } from "./problems-maintenance-fr.js";
+import { UPLOAD_EN } from "./problems-upload-en.js";
+import { UPLOAD_FR } from "./problems-upload-fr.js";
 
 export type { ProblemText } from "./problem-text.js";
 
 export const PROBLEM_TEXTS: Record<Language, ProblemTexts> = {
-  en: { ...EN, ...MAINTENANCE_EN },
-  fr: { ...FR, ...MAINTENANCE_FR },
+  en: { ...EN, ...MAINTENANCE_EN, ...UPLOAD_EN },
+  fr: { ...FR, ...MAINTENANCE_FR, ...UPLOAD_FR },
 };

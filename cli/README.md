@@ -303,7 +303,9 @@ and a quiet phase is reported every 30 seconds
 `deploy --json` emits `deploy_started`, one `deploy_event` per progress event
 from the API, then `deploy_succeeded` with `services`, `urls` and
 `durationMs`. It can also emit `workspace_not_ready`/`workspace_ready`,
-`deploy_failed`, `deploy_timeout` and `deploy_detached` (after Ctrl+C).
+`deploy_retrying` (a busy platform gets the upload once more, after at most
+a minute), `deploy_failed`, `deploy_timeout` and `deploy_detached` (after
+Ctrl+C).
 
 ## Sessions and endpoints
 
