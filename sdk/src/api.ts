@@ -1,8 +1,10 @@
 import createClient from "openapi-fetch";
+import { InvalidApiResponseError } from "./api-error.js";
 import { ProjectDeploymentsApi } from "./deployments.js";
 import { DEFAULT_API_URL, type EndpointOptions } from "./endpoint.js";
 import { EnvironmentsApi, ProjectRepositoryApi } from "./environments.js";
 import type { components, paths } from "./generated/cloud-api.js";
+import { isString } from "./guards.js";
 import { type BuildLogRequest, type LogRequest, logReadOf } from "./logs.js";
 import { MaintenanceWindowsApi } from "./maintenance.js";
 import {
@@ -456,8 +458,22 @@ export class CloudApi {
   }
 
   /**
-   * Uploads a service's source as one tar archive and queues its build. The
-   * labels go before it; a server that predates them gets the archive alone.
+   * The feature flags this API turns on, such as `builds.upload-history`.
+   * Needs no sign-in: the token is sent and ignored.
+   *
+   * @throws {InvalidApiResponseError} when the answer is not a list of names
+   */
+  async enabledFeatures(): Promise<string[]> {
+    const { enabled } = dataOf(await this.client.GET("/api/cloud/features"));
+    if (!Array.isArray(enabled) || !enabled.every(isString))
+      throw new InvalidApiResponseError();
+    return enabled;
+  }
+
+  /**
+   * Uploads a service's source as one tar archive, in one request, and queues
+   * its build. Pass `labels` only while {@link CloudApi.enabledFeatures}
+   * lists `builds.upload-history`: an API that predates them refuses them.
    *
    * @throws {InvalidApiResponseError} when the API accepts it with another answer than a receipt
    */

@@ -303,6 +303,22 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DeviceToken' }
         default: { $ref: '#/components/responses/Error' }
+  /api/cloud/features:
+    get:
+      operationId: readEnabledFeatures
+      description: The feature flags this API turns on, such as builds.upload-history. Needs no sign-in.
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled:
+                    type: array
+                    items: { type: string }
+        default: { $ref: '#/components/responses/Error' }
   /api/cloud/projects/: { $ref: 'projects.yaml#/paths/projects' }
   /api/cloud/projects/{projectId}:
     get:
@@ -405,11 +421,11 @@ paths:
                 folderName:
                   type: string
                   maxLength: 255
-                  description: Name of the folder the archive was made from, sent before source. Trimmed; blank reads as absent; a control or bidirectional character is refused with cloud.errors.builds.invalid_folder_name. Kept while the server's builds.upload-history flag is on, ignored otherwise. A server that predates the field refuses any text part with cloud.errors.builds.invalid_upload.
+                  description: Name of the folder the archive was made from, sent before source. Trimmed; blank reads as absent; a control or bidirectional character is refused with cloud.errors.builds.invalid_folder_name. Kept while the server's builds.upload-history flag is on (readEnabledFeatures), ignored otherwise. A server that predates the field refuses any text part with cloud.errors.builds.invalid_upload, so send it only while the flag is on.
                 message:
                   type: string
                   maxLength: 200
-                  description: One line on what this version changes, shown in the deployment history, sent before source. Trimmed; blank reads as absent; a line break, a control or bidirectional character, or more than 200 UTF-16 units is refused with cloud.errors.builds.invalid_upload_message. Kept while the server's builds.upload-history flag is on, ignored otherwise.
+                  description: One line on what this version changes, shown in the deployment history, sent before source. Trimmed; blank reads as absent; a line break, a control or bidirectional character, or more than 200 UTF-16 units is refused with cloud.errors.builds.invalid_upload_message. Kept while the server's builds.upload-history flag is on (readEnabledFeatures), ignored otherwise; send it only then, like folderName.
                 source:
                   type: string
                   format: binary

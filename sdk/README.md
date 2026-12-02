@@ -39,19 +39,29 @@ classes without loading the client.
 ## Upload a source
 
 ```ts
-const receipt = await api.deploy(serviceId, archive, {
-  folderName: "my-site",
-  message: "Fix the footer links",
-});
+import { readFile } from "node:fs/promises";
+import { CloudApi } from "@antelopejs/cloud-sdk";
+
+const api = new CloudApi({ token: process.env.ANTELOPE_CLOUD_TOKEN! });
+const serviceId = "…";
+const archive = await readFile("my-site.tar");
+
+const features = await api.enabledFeatures().catch((): string[] => []);
+const labels = features.includes("builds.upload-history")
+  ? { folderName: "my-site", message: "Fix the footer links" }
+  : {};
+const receipt = await api.deploy(serviceId, archive, labels);
+console.log(receipt.deploymentId);
 ```
 
-`deploy` sends one tar archive (a `Uint8Array`) and answers the receipt of the
-deployment it queued. Both labels are optional: the deployment history shows
-the folder's name and the message, one line of at most 200 characters, while
-the API's `builds.upload-history` flag is on, and ignores them otherwise. A
-blank label is not sent. An API that predates the labels refuses any of them
-with `cloud.errors.builds.invalid_upload`: `deploy` then sends the archive once
-more, alone.
+`deploy` sends one tar archive (a `Uint8Array`) in one request and answers the
+receipt of the deployment it queued. Both labels are optional: the deployment
+history shows the folder's name and the message, one line of at most 200
+characters, while the API's `builds.upload-history` flag is on. Send them only
+then: `enabledFeatures` lists the flags the API turns on, without a sign-in. An
+API with the flag off ignores the labels, and one that predates them refuses
+the upload with `cloud.errors.builds.invalid_upload`. A blank label is not
+sent.
 
 ## Device login
 

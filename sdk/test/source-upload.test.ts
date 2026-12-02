@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { CloudApi, CloudApiError } from "../src/index.js";
+import {
+  CloudApi,
+  CloudApiError,
+  InvalidApiResponseError,
+} from "../src/index.js";
 
 const RECEIPT = { deploymentId: "d-1", buildId: "b-1", status: "queued" };
 const INVALID_UPLOAD = "cloud.errors.builds.invalid_upload";
@@ -49,29 +53,16 @@ describe("source upload labels", () => {
     ]);
   });
 
-  test("a server that refuses text fields gets the archive once more, alone", async () => {
-    const { sent, api } = uploads(
-      answer(400, { message: INVALID_UPLOAD }),
-      answer(202, RECEIPT),
-    );
-    const receipt = await api.deploy("s", new Uint8Array([1]), {
-      folderName: "my-site",
-      message: "Fix the footer",
-    });
-    assert.deepEqual(receipt, RECEIPT);
-    assert.deepEqual(sent, [
-      [
-        ["folderName", "my-site"],
-        ["message", "Fix the footer"],
-        ["source", "source.tar"],
-      ],
-      [["source", "source.tar"]],
-    ]);
-  });
-
-  test("an archive sent alone is not sent twice", async () => {
+  test("an upload the API refuses is not sent again, labels or not", async () => {
     const { sent, api } = uploads(answer(400, { message: INVALID_UPLOAD }));
-    await assert.rejects(api.deploy("s", new Uint8Array([1])), CloudApiError);
+    await assert.rejects(
+      api.deploy("s", new Uint8Array([1]), {
+        folderName: "my-site",
+        message: "Fix the footer",
+      }),
+      (error) =>
+        error instanceof CloudApiError && error.code === INVALID_UPLOAD,
+    );
     assert.equal(sent.length, 1);
   });
 
@@ -84,16 +75,40 @@ describe("source upload labels", () => {
     );
     assert.equal(sent.length, 1);
   });
+});
 
-  test("the archive is sent twice at most", async () => {
-    const { sent, api } = uploads(
-      answer(400, { message: INVALID_UPLOAD }),
-      answer(400, { message: INVALID_UPLOAD }),
+/** An API that answers its feature list with `response`, and the paths read. */
+function features(response: Response) {
+  const read: string[] = [];
+  const send: typeof fetch = async (input, init) => {
+    const request = new Request(input, init);
+    read.push(`${request.method} ${new URL(request.url).pathname}`);
+    return response;
+  };
+  return { read, api: new CloudApi({ token: "t", fetch: send }) };
+}
+
+describe("enabled features", () => {
+  test("lists the flags the API turns on", async () => {
+    const { read, api } = features(
+      new Response(JSON.stringify({ enabled: ["builds.upload-history"] }), {
+        headers: { "content-type": "application/json" },
+      }),
     );
+    assert.deepEqual(await api.enabledFeatures(), ["builds.upload-history"]);
+    assert.deepEqual(read, ["GET /api/cloud/features"]);
+  });
+
+  test("an API without the route refuses with its status", async () => {
+    const { api } = features(answer(404, { error: "not_found" }));
     await assert.rejects(
-      api.deploy("s", new Uint8Array([1]), { folderName: "my-site" }),
-      CloudApiError,
+      api.enabledFeatures(),
+      (error) => error instanceof CloudApiError && error.status === 404,
     );
-    assert.equal(sent.length, 2);
+  });
+
+  test("an answer that is not a list of names is refused, not trusted", async () => {
+    const { api } = features(answer(200, { enabled: "builds.upload-history" }));
+    await assert.rejects(api.enabledFeatures(), InvalidApiResponseError);
   });
 });
