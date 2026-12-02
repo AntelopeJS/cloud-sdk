@@ -184,6 +184,7 @@ async function readExisting(
 async function chooseProject(
   context: FirstDeployContext,
   fallback: string,
+  service: string,
 ): Promise<ProjectChoice> {
   const { projects } = await context.api.listProjects();
   const taken = new Set(projects.map((project) => project.slug));
@@ -194,7 +195,12 @@ async function chooseProject(
     if (!summary || slug === explicit) {
       return { slug, existing: await readExisting(context, summary) };
     }
-    if (context.options.yes) throw new CliError("project_slug_taken", slug);
+    if (context.options.yes) {
+      throw new CliError("project_slug_taken", {
+        detail: slug,
+        values: { service },
+      });
+    }
     const isConfirmed = await context.prompter.confirm({
       message: `${slug} ${text(context, "slugTakenOwned")}`,
       flag: PROJECT_FLAG,
@@ -420,7 +426,11 @@ async function planDeploy(
   requested: string | undefined,
   detected: DetectedApp,
 ): Promise<PlannedDeploy> {
-  const project = await chooseProject(context, detected.projectSlug);
+  const project = await chooseProject(
+    context,
+    detected.projectSlug,
+    requested ?? DEFAULT_SERVICE_NAME,
+  );
   const region = project.existing?.region ?? (await chooseRegion(context));
   const service = await chooseService(context, requested);
   const existingService = project.existing

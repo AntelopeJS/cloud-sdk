@@ -79,6 +79,12 @@ const MESSAGES = {
     phaseCancelled: "cancelled",
     queuePosition: "position in queue:",
     stillRunning: "still",
+    envFilesLeftOut:
+      "The upload leaves out {files}: a value the build reads from them is missing. To send one, add a line such as !.env.production to .cloudignore, or set its values with ajs-cloud env set {service} KEY=value --build-time.",
+    credentialsRemoved:
+      "The upload removes the registry credentials from {files}, which the image would carry, and keeps their other settings. Add the registry and its token in the workspace's Private npm registries settings: builds read them from there, outside the image.",
+    envFilesLeftOutCredentialsRemoved:
+      "The upload leaves out {files} and removes the registry credentials from {credentialFiles}, which the image would carry. To send an env file, add a line such as !.env.production to .cloudignore, or set its values with ajs-cloud env set {service} KEY=value --build-time. Add the registry and its token in the workspace's Private npm registries settings.",
     detached: "Stopped following: the deployment keeps running on the platform",
     detachedStatus: "check where it is",
     detachedLogs: "read the service logs",
@@ -207,6 +213,12 @@ const MESSAGES = {
     phaseCancelled: "annulé",
     queuePosition: "position dans la file :",
     stillRunning: "toujours",
+    envFilesLeftOut:
+      "L’envoi laisse de côté {files} : une valeur que le build y lit manque. Pour en envoyer un, ajoutez une ligne comme !.env.production au .cloudignore, ou donnez ses valeurs avec ajs-cloud env set {service} CLE=valeur --build-time.",
+    credentialsRemoved:
+      "L’envoi retire les identifiants de registre de {files}, que l’image emporterait, et garde leurs autres réglages. Ajoutez le registre et son jeton dans les réglages Registres npm privés de l’espace de travail : les constructions les y lisent, hors de l’image.",
+    envFilesLeftOutCredentialsRemoved:
+      "L’envoi laisse de côté {files} et retire les identifiants de registre de {credentialFiles}, que l’image emporterait. Pour envoyer un fichier .env, ajoutez une ligne comme !.env.production au .cloudignore, ou donnez ses valeurs avec ajs-cloud env set {service} CLE=valeur --build-time. Ajoutez le registre et son jeton dans les réglages Registres npm privés de l’espace de travail.",
     detached: "Suivi interrompu : le déploiement continue sur la plateforme",
     detachedStatus: "voir où il en est",
     detachedLogs: "lire les logs du service",
