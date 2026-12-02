@@ -20,6 +20,7 @@ const MESSAGES = {
     confirmPlan: "Create and deploy?",
     created: "Created",
     existing: "existing",
+    existingReplaced: "existing: the upload replaces what runs there",
     invalidPort: "Use a port between 1 and 65535.",
     invalidServiceName:
       "Use lowercase letters, digits and dashes for the service name.",
@@ -65,6 +66,7 @@ const MESSAGES = {
     workspacePreparing: "Waiting for your workspace to be prepared",
     workspaceNowReady: "Workspace ready",
     deployingNow: "deploying",
+    deployingFolder: "Deploying {folder} to {target}",
     phaseUploading: "uploading",
     phaseQueued: "queued",
     phaseBuilding: "building",
@@ -142,6 +144,7 @@ const MESSAGES = {
     confirmPlan: "Créer et déployer ?",
     created: "Créé",
     existing: "existant",
+    existingReplaced: "existant : l’envoi remplace ce qui y tourne",
     invalidPort: "Indiquez un port entre 1 et 65535.",
     invalidServiceName:
       "Utilisez des minuscules, des chiffres et des tirets pour le nom du service.",
@@ -189,6 +192,7 @@ const MESSAGES = {
     workspacePreparing: "Attente de la préparation de votre espace de travail",
     workspaceNowReady: "Espace de travail prêt",
     deployingNow: "déploiement en cours",
+    deployingFolder: "Déploiement de {folder} vers {target}",
     phaseUploading: "envoi",
     phaseQueued: "en file d’attente",
     phaseBuilding: "construction",

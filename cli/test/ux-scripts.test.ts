@@ -239,3 +239,24 @@ describe("C10: start-up cost", () => {
       assert.equal(result.includes(heavy), false, heavy);
   });
 });
+
+describe("C9: a first deploy without a terminal", () => {
+  test("a refused first deploy shows the plan --yes would run, existing service included", async () => {
+    const current = await fixture({ isLinked: false });
+    routes["/api/cloud/projects/"] = reply(200, {
+      projects: [{ id: "project-1", slug: "demo", status: "ready" }],
+    });
+    const result = await runBinary(["deploy", "--project", "demo"], current);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /Project\s+demo \(existing\)/);
+    assert.match(
+      result.stderr,
+      /Service\s+web \(existing: the upload replaces what runs there\)/,
+    );
+    assert.match(
+      result.stderr,
+      /Deployment plan[\s\S]*ajs cloud deploy --port <port> --yes/,
+    );
+    assert.ok(!requests.some((request) => request.startsWith("POST ")));
+  });
+});
