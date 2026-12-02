@@ -4,7 +4,7 @@ import { ProjectDeploymentsApi } from "./deployments.js";
 import { DEFAULT_API_URL, type EndpointOptions } from "./endpoint.js";
 import { EnvironmentsApi, ProjectRepositoryApi } from "./environments.js";
 import type { components, paths } from "./generated/cloud-api.js";
-import { isRecord, isString } from "./guards.js";
+import { isString } from "./guards.js";
 import { type BuildLogRequest, type LogRequest, logReadOf } from "./logs.js";
 import { MaintenanceWindowsApi } from "./maintenance.js";
 import {
@@ -14,14 +14,14 @@ import {
   refusal,
   type ApiErrorBody,
 } from "./result.js";
+import {
+  type DeploymentReceipt,
+  deploySource,
+  type SourceLabels,
+} from "./source-upload.js";
 import { parseSse, type SseEvent } from "./sse.js";
 
-/** What the API answers to an accepted source upload. */
-export interface DeploymentReceipt {
-  deploymentId: string;
-  buildId: string;
-  status: "queued";
-}
+export type { DeploymentReceipt, SourceLabels } from "./source-upload.js";
 
 export type EnvironmentVariable = components["schemas"]["EnvironmentVariable"];
 export type EnvironmentVariableList =
@@ -65,18 +65,6 @@ export interface PublishedValue {
   serviceId: string;
   /** The key it publishes the value under. */
   publishedKey: string;
-}
-
-const SOURCE_MIME_TYPE = "application/x-tar";
-const SOURCE_FILENAME = "source.tar";
-
-function isDeploymentReceipt(value: unknown): value is DeploymentReceipt {
-  return (
-    isRecord(value) &&
-    isString(value.deploymentId) &&
-    isString(value.buildId) &&
-    value.status === "queued"
-  );
 }
 
 function errorBodyOf(text: string): ApiErrorBody | undefined {
@@ -470,27 +458,36 @@ export class CloudApi {
   }
 
   /**
-   * Uploads a service's source as one tar archive and queues its build.
+   * The feature flags this API turns on, such as `builds.upload-history`.
+   * Needs no sign-in: the token is sent and ignored.
+   *
+   * @throws {InvalidApiResponseError} when the answer is not a list of names
+   */
+  async enabledFeatures(): Promise<string[]> {
+    const { enabled } = dataOf(await this.client.GET("/api/cloud/features"));
+    if (!Array.isArray(enabled) || !enabled.every(isString))
+      throw new InvalidApiResponseError();
+    return enabled;
+  }
+
+  /**
+   * Uploads a service's source as one tar archive, in one request, and queues
+   * its build. Pass `labels` only while {@link CloudApi.enabledFeatures}
+   * lists `builds.upload-history`: an API that predates them refuses them.
    *
    * @throws {InvalidApiResponseError} when the API accepts it with another answer than a receipt
    */
-  async deploy(
+  deploy(
     serviceId: string,
     archive: Uint8Array,
+    labels: SourceLabels = {},
   ): Promise<DeploymentReceipt> {
-    const body = new FormData();
-    body.append(
-      "source",
-      new Blob([new Uint8Array(archive)], { type: SOURCE_MIME_TYPE }),
-      SOURCE_FILENAME,
+    return deploySource(
+      (path, init) => this.raw(path, init),
+      serviceId,
+      archive,
+      labels,
     );
-    const response = await this.raw(
-      `/api/cloud/services/${encodeURIComponent(serviceId)}/source-deployments`,
-      { method: "POST", body },
-    );
-    const receipt: unknown = await response.json();
-    if (!isDeploymentReceipt(receipt)) throw new InvalidApiResponseError();
-    return receipt;
   }
 
   progress(

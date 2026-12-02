@@ -1,6 +1,6 @@
 import type { ProblemTexts } from "./problem-text.js";
 
-/** Refusals of an uploaded folder that only the API can see. */
+/** Refusals of an upload: the API's, and the CLI's own of its `--message`. */
 export const UPLOAD_EN: ProblemTexts = {
   "api.monorepoUploadUnsupported": {
     title: "This folder is the root of a monorepo",
@@ -41,5 +41,11 @@ export const UPLOAD_EN: ProblemTexts = {
     fixes: [
       "Ask an owner or administrator of the workspace for a role that deploys on this project",
     ],
+  },
+  invalid_upload_message: {
+    title: "Invalid --message",
+    reason:
+      "Describe this version in one line of at most 200 characters, without control characters.",
+    fixes: ['Pass it as -m "Fix the footer links"'],
   },
 };

@@ -68,6 +68,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cloud/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The feature flags this API turns on, such as builds.upload-history. Needs no sign-in. */
+        get: operations["readEnabledFeatures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cloud/projects/": {
         parameters: {
             query?: never;
@@ -1553,6 +1570,28 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    readEnabledFeatures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        enabled: string[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     listProjects: {
         parameters: {
             query?: never;
@@ -2617,9 +2656,13 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": {
+                    /** @description Name of the folder the archive was made from, sent before source. Trimmed; blank reads as absent; a control or bidirectional character is refused with cloud.errors.builds.invalid_folder_name. Kept while the server's builds.upload-history flag is on (readEnabledFeatures), ignored otherwise. A server that predates the field refuses any text part with cloud.errors.builds.invalid_upload, so send it only while the flag is on. */
+                    folderName?: string;
+                    /** @description One line on what this version changes, shown in the deployment history, sent before source. Trimmed; blank reads as absent; a line break, a control or bidirectional character, or more than 200 UTF-16 units is refused with cloud.errors.builds.invalid_upload_message. Kept while the server's builds.upload-history flag is on (readEnabledFeatures), ignored otherwise; send it only then, like folderName. */
+                    message?: string;
                     /**
                      * Format: binary
-                     * @description Non-empty source tar archive (.tar) of at most 95 MiB, the upload_bytes ceiling no plan raises. The Cloudflare edge refuses a request body above 100 MB with its own 413 page before the API sees it. No other parts are accepted. Tenant upload quotas also apply.
+                     * @description Non-empty source tar archive (.tar) of at most 95 MiB, the upload_bytes ceiling no plan raises. The Cloudflare edge refuses a request body above 100 MB with its own 413 page before the API sees it. The only file part. Tenant upload quotas also apply.
                      */
                     source: string;
                 };

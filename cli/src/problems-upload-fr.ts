@@ -1,6 +1,6 @@
 import type { ProblemTexts } from "./problem-text.js";
 
-/** Refus d’un dossier envoyé que seule l’API peut voir. */
+/** Refus d’un envoi : ceux de l’API, et celui du CLI sur son `--message`. */
 export const UPLOAD_FR: ProblemTexts = {
   "api.monorepoUploadUnsupported": {
     title: "Ce dossier est la racine d’un monorepo",
@@ -44,5 +44,11 @@ export const UPLOAD_FR: ProblemTexts = {
     fixes: [
       "Demandez à un propriétaire ou administrateur de l’espace de travail un rôle qui déploie sur ce projet",
     ],
+  },
+  invalid_upload_message: {
+    title: "--message invalide",
+    reason:
+      "Décrivez cette version en une ligne de 200 caractères au plus, sans caractère de contrôle.",
+    fixes: ['Passez-le ainsi : -m "Corrige les liens du pied de page"'],
   },
 };

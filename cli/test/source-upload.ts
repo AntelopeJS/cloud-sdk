@@ -4,19 +4,34 @@ import { pipeline } from "node:stream/promises";
 import Busboy from "busboy";
 
 const MAX_SOURCE_BYTES = 95 * 1024 * 1024;
+const MAX_TEXT_FIELDS = 8;
 
-/** Parses the API's single-file upload contract over the actual HTTP transport. */
+/** An upload as the API reads it: the archive, and its text fields. */
+export interface TestUpload {
+  archive: Buffer;
+  fields: Record<string, string>;
+}
+
+/**
+ * Parses the API's upload contract over the actual HTTP transport: one
+ * `source` tar file and at most 8 text fields, each named once, in any order.
+ */
 export async function receiveTestSource(
   request: IncomingMessage,
   maxBytes = MAX_SOURCE_BYTES,
-): Promise<Buffer> {
+): Promise<TestUpload> {
   const parser = Busboy({
     headers: request.headers,
-    limits: { files: 1, fields: 0, fileSize: maxBytes },
+    limits: { files: 1, fields: MAX_TEXT_FIELDS, fileSize: maxBytes },
   });
   const chunks: Buffer[] = [];
+  const fields: Record<string, string> = {};
   let files = 0;
   let invalid = false;
+  parser.on("field", (name, value) => {
+    invalid ||= Object.hasOwn(fields, name);
+    fields[name] = value;
+  });
   parser.on("file", (field, stream, info) => {
     files += 1;
     invalid ||= field !== "source" || !info.filename?.endsWith(".tar");
@@ -37,5 +52,5 @@ export async function receiveTestSource(
   assert.equal(invalid, false, "invalid source multipart upload");
   assert.equal(files, 1);
   assert.ok(archive.length > 0);
-  return archive;
+  return { archive, fields };
 }

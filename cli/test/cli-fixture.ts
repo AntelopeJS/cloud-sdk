@@ -26,6 +26,15 @@ interface MockState {
   /** The Authorization header of each request, in order; empty when absent. */
   authorizations: string[];
   archive: Buffer | null;
+  /** The text fields of each upload the API accepted, in order. */
+  uploadFields: Record<string, string>[];
+  /** What `/api/cloud/features` lists; null for an API without the route. */
+  features: string[] | null;
+  /**
+   * The API predates upload labels: like its busboy at `fields: 0`, it
+   * refuses any text field as an invalid upload.
+   */
+  refusesUploadFields: boolean;
   lastEventId: string | null;
   reconnectLogs: boolean;
   logRequests: number;
@@ -48,6 +57,9 @@ export const state: MockState = {
   requests: [],
   authorizations: [],
   archive: null,
+  uploadFields: [],
+  features: ["builds.upload-history"],
+  refusesUploadFields: false,
   lastEventId: null,
   reconnectLogs: false,
   logRequests: 0,
@@ -78,7 +90,11 @@ async function sourceDeployment(
 ): Promise<void> {
   try {
     assert.match(request.headers.authorization ?? "", /^Bearer \S+$/);
-    state.archive = await receiveTestSource(request);
+    const upload = await receiveTestSource(request);
+    const hasFields = Object.keys(upload.fields).length > 0;
+    assert.ok(!(state.refusesUploadFields && hasFields));
+    state.archive = upload.archive;
+    state.uploadFields.push(upload.fields);
     json(response, 202, {
       deploymentId: "deployment-1",
       buildId: "build-1",
@@ -117,6 +133,10 @@ function readAnswer(path: string): { status: number; body: JsonValue } | null {
       return { status: 200, body: project() };
     case "/api/cloud/projects/quota":
       return { status: 429, body: { error: "cloud.errors.services.limit" } };
+    case "/api/cloud/features":
+      return state.features === null
+        ? null
+        : { status: 200, body: { enabled: state.features } };
     case "/api/cloud/workspace-provisioning":
       return {
         status: 200,

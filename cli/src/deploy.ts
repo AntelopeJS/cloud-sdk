@@ -3,6 +3,7 @@ import {
   type CloudApi,
   CloudApiError,
   InvalidApiResponseError,
+  type SourceLabels,
   type SseEvent,
 } from "@antelopejs/cloud-sdk";
 import { cloudApi } from "./api.js";
@@ -37,6 +38,11 @@ import type {
   ProjectConfig,
   Runtime,
 } from "./types.js";
+import {
+  folderNameOf,
+  keepsUploadLabels,
+  uploadMessageOf,
+} from "./upload-labels.js";
 import { timeoutOf } from "./validation.js";
 import { ensureWorkspaceReady } from "./workspace.js";
 
@@ -62,6 +68,11 @@ interface DeployRun {
   config: ProjectConfig;
   project: Project;
   timeoutMs: number;
+  /**
+   * What each upload says of itself: `--message`, and its folder's name.
+   * Null when the API would not keep them: the uploads go without them.
+   */
+  labels: { message: string | undefined } | null;
 }
 
 /** One deployment being followed. */
@@ -243,9 +254,14 @@ async function reportFailure(
  * it before reading it, so it is sent once more after the wait the API asks
  * for, a minute at most.
  */
-async function sendArchive(run: DeployRun, service: Service, archive: Buffer) {
+async function sendArchive(
+  run: DeployRun,
+  service: Service,
+  archive: Buffer,
+  labels: SourceLabels,
+) {
   try {
-    return await run.api.deploy(service.id, archive);
+    return await run.api.deploy(service.id, archive, labels);
   } catch (error) {
     if (!(error instanceof CloudApiError && error.code === UPLOADS_BUSY))
       throw error;
@@ -263,7 +279,7 @@ async function sendArchive(run: DeployRun, service: Service, archive: Buffer) {
       }),
     });
     await run.runtime.sleep(seconds * SECOND_MS);
-    return run.api.deploy(service.id, archive);
+    return run.api.deploy(service.id, archive, labels);
   }
 }
 
@@ -313,7 +329,11 @@ async function uploadAndFollow(
   const sourceRoot = await resolveServiceRoot(run.root, path);
   await warnUploadNotice(run, service.name, sourceRoot);
   const archive = await createSourceArchive(sourceRoot, dockerfile);
-  const receipt = await sendArchive(run, service, archive).catch(
+  const labels =
+    run.labels === null
+      ? {}
+      : { folderName: folderNameOf(sourceRoot), message: run.labels.message };
+  const receipt = await sendArchive(run, service, archive, labels).catch(
     (error: unknown) => {
       if (error instanceof InvalidApiResponseError)
         throw new CliError(error.code, { cause: error });
@@ -471,13 +491,23 @@ export async function deploy(
   deployOptions: DeployOptions = {},
 ): Promise<void> {
   const timeoutMs = timeoutOf(deployOptions.timeout);
+  const uploadMessage = uploadMessageOf(deployOptions.message);
   const target = await prepare(runtime, options, deployOptions, requested);
   if (!target) return;
   const startedAt = runtime.now();
+  const keepsLabels = await keepsUploadLabels(target.api);
+  if (uploadMessage && !keepsLabels)
+    feedback(runtime, options, {
+      type: "deploy_message_unrecorded",
+      data: { message: uploadMessage },
+      level: "warn",
+      text: message("messageUnrecorded", options.lang),
+    });
   const run: DeployRun = {
     runtime,
     options,
     timeoutMs,
+    labels: keepsLabels ? { message: uploadMessage } : null,
     api: target.api,
     credentials: target.credentials,
     root: target.root,

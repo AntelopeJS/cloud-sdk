@@ -90,6 +90,8 @@ const MESSAGES = {
     detached: "Stopped following: the deployment keeps running on the platform",
     detachedStatus: "check where it is",
     detachedLogs: "read the service logs",
+    messageUnrecorded:
+      "This platform does not record deploy messages yet: the version deploys without its message",
     detachedConsole: "or open",
     failureReason: "Reason:",
     platformFailure: "a platform error, not your code: deploy again",
@@ -226,6 +228,8 @@ const MESSAGES = {
     detached: "Suivi interrompu : le déploiement continue sur la plateforme",
     detachedStatus: "voir où il en est",
     detachedLogs: "lire les logs du service",
+    messageUnrecorded:
+      "Cette plateforme n'enregistre pas encore les messages de déploiement : la version est déployée sans son message",
     detachedConsole: "ou ouvrez",
     failureReason: "Raison :",
     platformFailure: "erreur de la plateforme, pas de votre code : redéployez",
