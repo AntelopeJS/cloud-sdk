@@ -52,14 +52,14 @@
     "format:check": "oxfmt --check ."
   },
   "dependencies": {
-    "@antelopejs/cloud-sdk": "workspace:^",
+    "@antelopejs/cloud-sdk": "workspace:~",
     "commander": "^13.1.0",
     "ignore": "^7.0.5",
     "tar-stream": "^3.1.7"
   },
   "devDependencies": {
     "@antelopejs/core": "~1.25.0",
-    "@antelopejs/tooling-configs": "^0.10.18",
+    "@antelopejs/tooling-configs": "~0.10.18",
     "@types/busboy": "^1.5.4",
     "@types/node": "^22.20.7",
     "@types/tar-stream": "^3.1.4",
