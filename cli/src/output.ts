@@ -47,7 +47,7 @@ interface CliRecords {
   whoami: Pick<Credentials, "workspace" | "apiUrl" | "consoleUrl"> & {
     provisioning: WorkspaceProvisioning["phase"];
   };
-  logout: { wasLoggedIn: boolean };
+  logout: { wasLoggedIn: boolean; revoked: boolean };
   project_linked: ProjectConfig;
   service_root_set: { service: string; rootPath: string };
   service_shared_paths_set: { service: string; sharedPaths: string[] };

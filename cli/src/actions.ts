@@ -4,9 +4,15 @@ import {
   type DeviceAuthorization,
   type DeviceToken,
 } from "@antelopejs/cloud-sdk";
-import { cloudApi, exchangeDeviceCode, requestDeviceCode } from "./api.js";
+import {
+  cloudApi,
+  exchangeDeviceCode,
+  requestDeviceCode,
+  revokeSavedToken,
+} from "./api.js";
 import {
   deleteCredentials,
+  readCredentials,
   writeCredentials,
   writeProjectConfig,
 } from "./config.js";
@@ -268,18 +274,39 @@ export async function whoami(
   );
 }
 
-/** Forgets the saved session on this machine. */
+/**
+ * Revokes the saved token on the platform, then forgets the session on this
+ * machine. The session is forgotten even when the platform did not confirm
+ * the revocation, and the message then says the token stays valid.
+ */
 export async function logout(
   runtime: Runtime,
   options: GlobalOptions,
 ): Promise<void> {
+  const saved = await readCredentials(runtime.configHome).catch(() => null);
+  const revoked = saved !== null && (await revokeSavedToken(saved));
   const wasLoggedIn = await deleteCredentials(runtime.configHome);
+  const outcome = logoutOutcome(wasLoggedIn, revoked);
   feedback(runtime, options, {
     type: "logout",
-    data: { wasLoggedIn },
-    level: wasLoggedIn ? "success" : "skip",
-    text: message(wasLoggedIn ? "loggedOut" : "alreadyLoggedOut", options.lang),
+    data: { wasLoggedIn, revoked },
+    level: LOGOUT_LEVELS[outcome],
+    text: message(outcome, options.lang),
   });
+}
+
+const LOGOUT_LEVELS = {
+  loggedOut: "success",
+  loggedOutTokenStillValid: "warn",
+  alreadyLoggedOut: "skip",
+} as const;
+
+function logoutOutcome(
+  wasLoggedIn: boolean,
+  revoked: boolean,
+): keyof typeof LOGOUT_LEVELS {
+  if (!wasLoggedIn) return "alreadyLoggedOut";
+  return revoked ? "loggedOut" : "loggedOutTokenStillValid";
 }
 
 /**

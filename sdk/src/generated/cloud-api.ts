@@ -62,7 +62,13 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["exchangeDeviceCode"];
-        delete?: never;
+        /**
+         * @description Revokes the token the request presents as its bearer, and no other, as a
+         *     terminal does when it logs out. Only an `aclt.` token is accepted: a console
+         *     session answers 401. The workspace access gate does not apply, so a blocked
+         *     workspace still lets a terminal give its access up.
+         */
+        delete: operations["revokeOwnToken"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1548,6 +1554,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeviceToken"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    revokeOwnToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The token is revoked; the answer has no body. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `cloud.errors.access.unauthorized`: no token, or one that is unknown or already revoked. A second call with the same token answers this: the token no longer authenticates. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             default: components["responses"]["Error"];

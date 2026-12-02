@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { access } from "node:fs/promises";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import { describe, test } from "node:test";
+import { writeCredentials } from "../src/config.js";
 import { jsonAt, parseJson } from "./json.js";
+import { serverPort } from "./server.js";
 import {
   CONSOLE,
   HISTORY_PATH,
@@ -21,6 +24,23 @@ import {
 } from "./ux-fixture.js";
 
 serveMockApi();
+
+const REVOKE_PATH = "/api/cloud/cli/token";
+const STILL_VALID =
+  "▲ Logged out on this machine. The token stays valid until you revoke it in the console, under Settings › Security";
+
+function savedSession(configHome: string): string {
+  return join(configHome, "antelopejs", "cloud.json");
+}
+
+/** An origin nothing listens on: a server's port, once it is closed. */
+async function closedOrigin(): Promise<string> {
+  const server = createServer();
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = serverPort(server);
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  return `http://127.0.0.1:${port}`;
+}
 
 describe("C6: command-line mistakes", () => {
   test("an unknown command is reported once", async () => {
@@ -78,17 +98,50 @@ describe("C7: help, version and session commands", () => {
     );
   });
 
-  test("logout forgets the session", async () => {
+  test("logout revokes the saved token at its API, then forgets the session", async () => {
     const current = await fixture();
+    const presented: (string | undefined)[] = [];
+    routes[`DELETE ${REVOKE_PATH}`] = (request, response) => {
+      presented.push(request.headers.authorization);
+      response.writeHead(200).end();
+    };
     await run(current.runtime, ["logout"]);
-    await assert.rejects(
-      access(join(current.runtime.configHome, "antelopejs", "cloud.json")),
-    );
+    await assert.rejects(access(savedSession(current.runtime.configHome)));
     await run(current.runtime, ["logout"]);
+    assert.deepEqual(presented, ["Bearer secret-token"]);
     assert.deepEqual(current.output, [
-      "✔ Logged out: the saved session was removed from this machine",
+      "✔ Logged out: the token was revoked and removed from this machine",
       "– You were not logged in",
     ]);
+  });
+
+  test("logout says the token is revoked when the API already refuses it", async () => {
+    const current = await fixture();
+    routes[`DELETE ${REVOKE_PATH}`] = reply(401, "Unauthorized");
+    await run(current.runtime, ["logout"]);
+    assert.deepEqual(current.output, [
+      "✔ Logged out: the token was revoked and removed from this machine",
+    ]);
+  });
+
+  test("logout forgets the session and says the token stays valid when the API cannot revoke it", async () => {
+    const older = await fixture();
+    await run(older.runtime, ["logout"]);
+    assert.deepEqual(requests, [`DELETE ${REVOKE_PATH}`]);
+
+    const offline = await fixture();
+    await writeCredentials(offline.runtime.configHome, {
+      apiUrl: await closedOrigin(),
+      consoleUrl: CONSOLE,
+      token: "secret-token",
+      workspace: "workspace-1",
+    });
+    await run(offline.runtime, ["logout"]);
+
+    for (const current of [older, offline]) {
+      await assert.rejects(access(savedSession(current.runtime.configHome)));
+      assert.deepEqual(current.output, [STILL_VALID]);
+    }
   });
 
   test("logs reads once without -f, and follows with it", async () => {

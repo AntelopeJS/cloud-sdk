@@ -303,6 +303,23 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DeviceToken' }
         default: { $ref: '#/components/responses/Error' }
+    delete:
+      operationId: revokeOwnToken
+      description: |
+        Revokes the token the request presents as its bearer, and no other, as a
+        terminal does when it logs out. Only an `aclt.` token is accepted: a console
+        session answers 401. The workspace access gate does not apply, so a blocked
+        workspace still lets a terminal give its access up.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: The token is revoked; the answer has no body.
+        '401':
+          description: '`cloud.errors.access.unauthorized`: no token, or one that is unknown or already revoked. A second call with the same token answers this: the token no longer authenticates.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        default: { $ref: '#/components/responses/Error' }
   /api/cloud/projects/: { $ref: 'projects.yaml#/paths/projects' }
   /api/cloud/projects/{projectId}:
     get:

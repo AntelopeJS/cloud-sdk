@@ -1,6 +1,6 @@
 import createClient from "openapi-fetch";
 import type { components, paths } from "./generated/cloud-api.js";
-import { dataOf } from "./result.js";
+import { acceptedOf, dataOf } from "./result.js";
 
 export type DeviceAuthorization = components["schemas"]["DeviceAuthorization"];
 export type DeviceToken = components["schemas"]["DeviceToken"];
@@ -51,4 +51,22 @@ export async function exchangeDevice(
     body: { device_code: deviceCode },
   });
   return dataOf(result);
+}
+
+/**
+ * Revokes `token` itself, as a terminal does when it logs out. Only that
+ * token is revoked. The API then refuses it, so a second call answers 401.
+ *
+ * @throws {CloudApiError} 401 when the token is unknown or already revoked,
+ * 404 from an API that predates the route
+ */
+export async function revokeToken(
+  token: string,
+  options?: EndpointOptions,
+): Promise<void> {
+  const result = await endpointClient(options).DELETE("/api/cloud/cli/token", {
+    headers: { Authorization: `Bearer ${token}` },
+    parseAs: "text",
+  });
+  acceptedOf(result);
 }

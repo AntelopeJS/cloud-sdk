@@ -61,6 +61,11 @@ Until a person approves the code, `exchangeDevice` refuses with
 asks for five more seconds between polls. Both functions take the same
 `baseUrl` and `fetch` options as the client.
 
+`revokeToken(token)` revokes that token on the platform, as `ajs cloud logout`
+does. It revokes no other token. Once revoked, the token is refused, so a
+second call fails with a `CloudApiError` of status 401. An API that predates
+the route answers 404.
+
 ## Create a project once
 
 Pass an `idempotencyKey`, 1 to 255 visible ASCII characters, so that a retried create answers the project the first call made:

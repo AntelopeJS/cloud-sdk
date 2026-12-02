@@ -1,15 +1,18 @@
 import {
   CloudApi,
+  CloudApiError,
   createDevice,
   type DeviceAuthorization,
   type DeviceToken,
   exchangeDevice,
+  revokeToken,
 } from "@antelopejs/cloud-sdk";
 import { endpointFetch } from "./network.js";
 import type { Credentials } from "./types.js";
 
 /** How the console names a device the CLI logs in. */
 const DEVICE_NAME = "AntelopeJS CLI";
+const UNAUTHORIZED = 401;
 
 /** The API client of a saved session, its network failures told with the endpoint. */
 export function cloudApi(credentials: Credentials): CloudApi {
@@ -39,4 +42,24 @@ export function exchangeDeviceCode(
     baseUrl: apiUrl,
     fetch: endpointFetch(apiUrl),
   });
+}
+
+/**
+ * Revokes a saved session's token at the API that issued it. True once the
+ * token no longer works there: revoked now, or refused already (401). False
+ * when the API did not confirm it: one that predates the route (404), an
+ * error, or no answer at all.
+ */
+export async function revokeSavedToken(
+  credentials: Credentials,
+): Promise<boolean> {
+  try {
+    await revokeToken(credentials.token, {
+      baseUrl: credentials.apiUrl,
+      fetch: endpointFetch(credentials.apiUrl),
+    });
+    return true;
+  } catch (error) {
+    return error instanceof CloudApiError && error.status === UNAUTHORIZED;
+  }
 }

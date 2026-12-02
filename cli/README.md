@@ -59,7 +59,7 @@ ajs cloud logs web
 | Command | What it does |
 |---|---|
 | `login` | Logs in with your browser (device flow), saves the session and names the workspace you approved it for |
-| `logout` | Forgets the session saved on this machine |
+| `logout` | Revokes the saved token on the platform and forgets the session saved on this machine |
 | `whoami` | Shows the workspace, API and console you are logged in to, and checks the session is still accepted |
 | `deploy [service]` | Deploys the linked services, or creates the project on a first deploy |
 | `link <project>` | Links this folder to an existing project |
@@ -309,8 +309,10 @@ from the API, then `deploy_succeeded` with `services`, `urls` and
 
 Credentials are stored with mode `0600` under the XDG config directory
 (`~/.config/antelopejs/cloud.json`). The project mapping is stored in
-`.antelope/cloud.json`. `logout` removes the saved session from this machine;
-the token itself stays valid until it expires or is revoked.
+`.antelope/cloud.json`. `logout` revokes the saved token on the platform, then
+removes the session from this machine. When the platform does not confirm the
+revocation, the session is still removed and the token stays valid until you
+revoke it in the console, under Settings › Security.
 
 `--api-url` takes precedence over `ANTELOPE_CLOUD_URL`. Login uses that endpoint
 and binds the saved session to it. Other commands use the saved endpoint when
