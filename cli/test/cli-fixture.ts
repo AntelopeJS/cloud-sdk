@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buffer } from "node:stream/consumers";
 import { after, before } from "node:test";
+import { gunzipSync } from "node:zlib";
 import { extract } from "tar-stream";
 import { createCloudCommand } from "../src/command.js";
 import { writeCredentials, writeProjectConfig } from "../src/config.js";
@@ -362,7 +363,7 @@ export async function archiveContents(
 ): Promise<Record<string, string>> {
   const unpack = extract();
   const contents: Record<string, string> = {};
-  unpack.end(archive);
+  unpack.end(gunzipSync(archive));
   for await (const entry of unpack) {
     contents[entry.header.name] = (await buffer(entry)).toString("utf8");
   }
@@ -372,7 +373,7 @@ export async function archiveContents(
 export async function archiveNames(archive: Buffer): Promise<string[]> {
   const unpack = extract();
   const names: string[] = [];
-  unpack.end(archive);
+  unpack.end(gunzipSync(archive));
   for await (const entry of unpack) {
     names.push(entry.header.name);
     entry.resume();
