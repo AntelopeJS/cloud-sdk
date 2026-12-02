@@ -148,6 +148,11 @@ A project named with `--project` that already exists is deployed to as-is.
 To deploy to an existing project with a custom service layout, use `link`
 first.
 
+A folder that lost its `.antelope/cloud.json` (deleted with the `.antelope`
+cache folder, for example) is linked again with
+`ajs cloud link <project> --service web=.`, naming the service it deployed to;
+`deploy --yes` prints that command when the project name is taken.
+
 A folder inside a linked one deploys with that link: the service whose path
 holds it. Name `--project` there to deploy the folder as its own service
 instead. The first deploy creates the service and links the folder, and later

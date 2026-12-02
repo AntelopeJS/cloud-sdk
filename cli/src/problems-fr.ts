@@ -189,8 +189,8 @@ export const FR: ProblemTexts = {
     reason:
       "--yes ne déploie jamais sur un projet existant sans qu’on le lui demande.",
     fixes: [
-      "Passez --project {detail} pour y déployer, ou --project avec un autre nom",
-      "Ou lancez d’abord ajs-cloud link {detail}",
+      "Si ce dossier y a déjà été déployé et a perdu son .antelope/cloud.json, lancez ajs-cloud link {detail} --service {service}=. pour le relier à nouveau",
+      "Ou passez --project {detail} pour y déployer, ou --project avec un autre nom",
     ],
   },
   project_creation_forbidden: {

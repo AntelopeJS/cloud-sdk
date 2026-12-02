@@ -181,7 +181,10 @@ function describeNetworkError(error: Error, lang?: string): CliProblem {
 }
 
 function describeCliError(error: CliError, lang?: string): CliProblem {
-  const problem = problemOf(error.code, lang, { detail: error.detail ?? "" });
+  const problem = problemOf(error.code, lang, {
+    ...error.values,
+    detail: error.detail ?? "",
+  });
   return {
     ...problem,
     details: error.details.length ? error.details : undefined,
