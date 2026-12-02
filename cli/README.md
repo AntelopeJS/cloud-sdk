@@ -125,9 +125,10 @@ instead of failing:
 The upload leaves out `.git`, `node_modules` and `.antelope` folders, `.env`
 and `.env.*` files except `.env.example`, `.env.sample` and `.env.template`,
 and what the folder's `.cloudignore` lists; a `!` line there takes an env file
-back. An `.npmrc` or `.yarnrc.yml` holding a registry token is left out
-whatever `.cloudignore` says, with a warning naming it: add the registry in the
-workspace's Private npm registries settings instead.
+back. An `.npmrc` or `.yarnrc.yml` is sent without the lines that set a
+registry token, its other settings kept: add the registry in the workspace's
+Private npm registries settings instead. `deploy` names the env files and the
+registry files it changed before uploading.
 
 A folder deploys when its root holds a `Dockerfile`, an `antelope.config.*`
 (AntelopeJS project) or a `package.json` (Node app started by its `start`
@@ -310,7 +311,7 @@ and a quiet phase is reported every 30 seconds
 `deploy --json` emits `deploy_started`, one `deploy_event` per progress event
 from the API, then `deploy_succeeded` with `services`, `urls` and
 `durationMs`. It can also emit `workspace_not_ready`/`workspace_ready`,
-`deploy_files_left_out` (`service` and `files`), `deploy_failed`,
+`deploy_files_left_out` (`service`, `envFiles`, `credentialFiles`), `deploy_failed`,
 `deploy_timeout` and `deploy_detached` (after Ctrl+C).
 
 ## Sessions and endpoints

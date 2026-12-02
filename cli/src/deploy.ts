@@ -6,7 +6,11 @@ import {
   type SseEvent,
 } from "@antelopejs/cloud-sdk";
 import { cloudApi } from "./api.js";
-import { createSourceArchive } from "./archive.js";
+import {
+  createSourceArchive,
+  type UploadNotice,
+  uploadNotice,
+} from "./archive.js";
 import { locateProjectRoot, readProjectConfig } from "./config.js";
 import { consoleUrl } from "./console-urls.js";
 import { CliError } from "./errors.js";
@@ -229,19 +233,38 @@ async function reportFailure(
   });
 }
 
-/** Names the registry files the upload left out for the credential they hold. */
-function warnCredentialFiles(
+function noticeText(
+  { envFiles, credentialFiles }: UploadNotice,
+  service: string,
+  lang: string | undefined,
+): string {
+  const files = envFiles.join(", ");
+  const credentials = credentialFiles.join(", ");
+  if (files === "")
+    return format("credentialsRemoved", lang, { files: credentials });
+  if (credentials === "")
+    return format("envFilesLeftOut", lang, { files, service });
+  return format("envFilesLeftOutCredentialsRemoved", lang, {
+    files,
+    credentialFiles: credentials,
+    service,
+  });
+}
+
+/** Says, before the upload, which env files it leaves out and which registry files lose their credentials. */
+async function warnUploadNotice(
   run: DeployRun,
   service: string,
-  files: string[],
-): void {
+  sourceRoot: string,
+): Promise<void> {
+  const notice = await uploadNotice(sourceRoot);
+  if (notice.envFiles.length === 0 && notice.credentialFiles.length === 0)
+    return;
   feedback(run.runtime, run.options, {
     type: "deploy_files_left_out",
-    data: { service, files },
+    data: { service, ...notice },
     level: "warn",
-    text: format("credentialFilesLeftOut", run.options.lang, {
-      files: files.join(", "),
-    }),
+    text: noticeText(notice, service, run.options.lang),
   });
 }
 
@@ -252,14 +275,10 @@ async function uploadAndFollow(
 ): Promise<void> {
   const { path, dockerfile } = run.config.services[service.name];
   const sourceRoot = await resolveServiceRoot(run.root, path);
-  const { bytes, credentialFiles } = await createSourceArchive(
-    sourceRoot,
-    dockerfile,
-  );
-  if (credentialFiles.length > 0)
-    warnCredentialFiles(run, service.name, credentialFiles);
+  await warnUploadNotice(run, service.name, sourceRoot);
+  const archive = await createSourceArchive(sourceRoot, dockerfile);
   const receipt = await run.api
-    .deploy(service.id, bytes)
+    .deploy(service.id, archive)
     .catch((error: unknown) => {
       if (error instanceof InvalidApiResponseError)
         throw new CliError(error.code, { cause: error });
