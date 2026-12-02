@@ -133,6 +133,14 @@ export const EN: ProblemTexts = {
     title: 'The service path "{detail}" is outside the project folder',
     fixes: ["Give a path inside the project folder, such as apps/api"],
   },
+  source_link_outside: {
+    title: 'The link "{detail}" points outside the folder',
+    reason:
+      "The upload keeps a link that stays inside the folder and never follows one that leaves it.",
+    fixes: [
+      "List the link in a .cloudignore, or replace it with a copy of what it points to",
+    ],
+  },
   project_has_no_environment: {
     title: "The project has no environment to deploy to",
     fixes: ["Check the project in the console"],

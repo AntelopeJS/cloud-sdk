@@ -122,11 +122,25 @@ instead of failing:
    `.antelope/cloud.json` exactly as `link` does, then uploads and follows the
    deployment like any later `deploy`.
 
+The upload leaves out `.git`, `node_modules` and `.antelope` folders, `.env`
+and `.env.*` files except `.env.example`, `.env.sample` and `.env.template`,
+and what the folder's `.cloudignore` lists; a `!` line there takes an env file
+back. An `.npmrc` or `.yarnrc.yml` is sent without the lines that set a
+registry token, its other settings kept: add the registry in the workspace's
+Private npm registries settings instead. `deploy` names the env files and the
+registry files it changed before uploading.
+
 A folder deploys when its root holds a `Dockerfile`, an `antelope.config.*`
 (AntelopeJS project) or a `package.json` (Node app started by its `start`
 script). `deploy` refuses any other folder before creating anything; the API
 then decides, and explains a refusal — a missing `start` script, a monorepo,
 an unsupported Node.js version, a source too large — with its fix.
+
+`deploy` sends the folder as a gzipped tar archive. It checks the limits the
+console checks before it sends anything: at most 100,000 files, 1 GiB for the
+files together and 95 MiB for the compressed archive. Over one, it names the
+limit and sends nothing; list what the build does not need in a
+`.cloudignore`.
 
 When a project with that name is already visible, `deploy` offers to deploy to
 it (creating the service there if it is missing) or proposes the next free
@@ -162,6 +176,11 @@ with a `.cloudignore`:
 ```sh
 cd frontend && ajs cloud deploy frontend --yes --project my-app --port 3000
 ```
+
+A symbolic link that stays inside the folder is uploaded as a link; what it
+points to is never read. `deploy` stops before sending anything on a link that
+leads outside the folder and names it: list it in a `.cloudignore`, or replace
+it with a copy of what it points to.
 
 ### Variables
 
@@ -308,7 +327,8 @@ and a quiet phase is reported every 30 seconds
 `deploy --json` emits `deploy_started`, one `deploy_event` per progress event
 from the API, then `deploy_succeeded` with `services`, `urls` and
 `durationMs`. It can also emit `workspace_not_ready`/`workspace_ready`,
-`deploy_failed`, `deploy_timeout` and `deploy_detached` (after Ctrl+C).
+`deploy_files_left_out` (`service`, `envFiles`, `credentialFiles`), `deploy_failed`,
+`deploy_timeout` and `deploy_detached` (after Ctrl+C).
 
 ## Sessions and endpoints
 
