@@ -2,12 +2,19 @@ import {
   type CloudApi,
   CloudApiError,
   type components,
+  type WorkspaceProvisioning,
 } from "@antelopejs/cloud-sdk";
 import type { Prompter } from "@antelopejs/core/cli";
 import { writeProjectConfig } from "./config.js";
-import { DEFAULT_PORT, DEFAULT_SERVICE_NAME, detectApp } from "./detect.js";
+import {
+  DEFAULT_PORT,
+  DEFAULT_SERVICE_NAME,
+  type DetectedApp,
+  detectApp,
+} from "./detect.js";
 import { CliError } from "./errors.js";
 import { type MessageKey, message } from "./i18n.js";
+import { asInvoked } from "./invocation.js";
 import {
   alternativeAppName,
   defaultAppName,
@@ -30,7 +37,7 @@ import type {
   Runtime,
 } from "./types.js";
 import { isValidPortText } from "./validation.js";
-import { ensureWorkspaceReady } from "./workspace.js";
+import { ensureWorkspaceReady, preparingWorkspace } from "./workspace.js";
 
 type ProjectSummary = components["schemas"]["ProjectList"]["projects"][number];
 
@@ -407,13 +414,18 @@ interface PlannedDeploy {
   existingService: Service | null;
 }
 
+/** The app of the folder, or the refusal of a folder the platform cannot build. */
+async function detectedApp(context: FirstDeployContext): Promise<DetectedApp> {
+  const detected = await detectApp(context.runtime.cwd);
+  if (!detected.buildKind) throw new CliError("unsupported_source");
+  return detected;
+}
+
 async function planDeploy(
   context: FirstDeployContext,
   requested: string | undefined,
+  detected: DetectedApp,
 ): Promise<PlannedDeploy> {
-  const detected = await detectApp(context.runtime.cwd);
-  if (!detected.buildKind) throw new CliError("unsupported_source");
-  await ensureWorkspaceReady(context.runtime, context.options, context.api);
   const project = await chooseProject(
     context,
     detected.projectSlug,
@@ -467,6 +479,62 @@ function requireFlags(context: FirstDeployContext): void {
   context.prompter.requireAnswers([...missing, YES_FLAG]);
 }
 
+/** The plan `--yes` would run, or null when it cannot be read or would be refused. */
+async function unattendedPlan(
+  context: FirstDeployContext,
+  requested: string | undefined,
+): Promise<DeployPlan | null> {
+  const unattended: FirstDeployContext = {
+    ...context,
+    options: { ...context.options, yes: true },
+    prompter: context.runtime.prompter({
+      command: asInvoked("ajs-cloud deploy"),
+      acceptsDefaults: true,
+      defaultsFlag: YES_FLAG,
+    }),
+  };
+  try {
+    const detected = await detectedApp(unattended);
+    return (await planDeploy(unattended, requested, detected)).plan;
+  } catch {
+    return null;
+  }
+}
+
+/** The workspace still being prepared, read once; null when ready or unknown. */
+async function unattendedWorkspace(
+  context: FirstDeployContext,
+): Promise<WorkspaceProvisioning | null> {
+  try {
+    return await preparingWorkspace(context.api);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Without a terminal and without `--yes`, shows the plan `--yes` would run,
+ * so the refusal that follows says what the flags would create or replace,
+ * and whether the workspace is still being prepared. Only reads, and waits
+ * for nothing: the refusal follows at once. Informational: a plan that
+ * cannot be read, or that `--yes` would itself refuse, is left out.
+ */
+async function showUnattendedPlan(
+  context: FirstDeployContext,
+  requested: string | undefined,
+): Promise<void> {
+  const preparing = await unattendedWorkspace(context);
+  const plan = await unattendedPlan(context, requested);
+  if (plan) showPlan(context.runtime, context.options, plan);
+  if (!preparing) return;
+  feedback(context.runtime, context.options, {
+    type: "workspace_not_ready",
+    data: { phase: preparing.phase, reasonCode: preparing.reasonCode },
+    level: "info",
+    text: text(context, "workspaceStillPreparing"),
+  });
+}
+
 /**
  * Takes an unlinked folder to a linked one: shows the plan, and once it is
  * confirmed creates what is missing — the project, its production service —
@@ -485,10 +553,16 @@ export async function createFirstDeployment(
     level: "info",
     text: text(context, "notLinked"),
   });
+  if (!context.options.yes && !context.prompter.isInteractive) {
+    await showUnattendedPlan(context, requested);
+  }
   requireFlags(context);
+  const detected = await detectedApp(context);
+  await ensureWorkspaceReady(context.runtime, context.options, context.api);
   const { plan, project, existingService } = await planDeploy(
     context,
     requested,
+    detected,
   );
   showPlan(context.runtime, context.options, plan);
   const isConfirmed = await context.prompter.confirm({

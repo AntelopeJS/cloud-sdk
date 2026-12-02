@@ -32,7 +32,9 @@ function marked(value: string, isNew: boolean, lang?: string): string {
 }
 
 function planRows(plan: DeployPlan, lang?: string): [string, string][] {
-  const service = marked(plan.service, plan.isNewService, lang);
+  const service = plan.isNewService
+    ? marked(plan.service, true, lang)
+    : `${plan.service} (${message("existingReplaced", lang)})`;
   const rows: [MessageKey, string][] = [
     ["planProject", marked(plan.project, plan.isNewProject, lang)],
     ["planRegion", plan.region],

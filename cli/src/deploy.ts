@@ -22,6 +22,7 @@ import { DeployProgress, progressData, TERMINAL_STATUSES } from "./progress.js";
 import {
   backendsFirst,
   type Project,
+  productionEnvironment,
   publicUrl,
   resolveServiceRoot,
   type Service,
@@ -334,13 +335,29 @@ async function uploadAndFollow(
   }
 }
 
+/** Says which folder goes where before its upload: project, environment, service. */
+function announceUpload(run: DeployRun, serviceName: string): void {
+  if (run.options.json) {
+    record(run.runtime, "deploy_started", { service: serviceName });
+    return;
+  }
+  if (!Object.hasOwn(run.config.services, serviceName)) return;
+  const environment = productionEnvironment(run.project).name;
+  run.runtime.ui.message(
+    "info",
+    format("deployingFolder", run.options.lang, {
+      folder: resolve(run.root, run.config.services[serviceName].path),
+      target: `${run.project.slug}/${environment}/${serviceName}`,
+    }),
+  );
+}
+
 async function deployOne(
   run: DeployRun,
   serviceName: string,
 ): Promise<DeployedService> {
   const service = serviceByName(run.project, serviceName);
-  if (run.options.json)
-    record(run.runtime, "deploy_started", { service: serviceName });
+  announceUpload(run, serviceName);
   const progress = new DeployProgress(
     run.runtime,
     run.options,

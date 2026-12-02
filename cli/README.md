@@ -151,8 +151,10 @@ are read from the service, so there is none to show before it exists.
 `--yes` (CI) never prompts: it uses the defaults and `--project`, `--region`,
 `--port` when given, and stops without creating anything when the default name
 is taken, invalid, or not allowed. Without `--yes` and without a terminal to
-ask on, `deploy` stops before any write with exit code 2 and names the flags
-to pass:
+ask on, `deploy` prints the plan `--yes` would run, then stops at once, before
+any write, with exit code 2 and names the flags to pass. It names a workspace
+still being prepared rather than waiting for it. A service the plan marks
+`existing: the upload replaces what runs there` would be replaced:
 
 ```sh
 ajs cloud deploy --yes --project my-app --port 8080
@@ -240,11 +242,13 @@ Choosing a window redeploys nothing. With `--json`, the three commands emit
 
 ### Following a deployment
 
-`deploy` prints each phase with the elapsed time — `uploading`, `queued` (with
+`deploy` names the folder and its `project/environment/service`, then prints
+each phase with the elapsed time — `uploading`, `queued` (with
 the queue position), `building` (with the build step), `rolling out`, `live` —
 and ends with the total time and the public URL:
 
 ```
+ℹ Deploying /home/me/my-app to my-app/production/web
 ℹ web: uploading · 0s
 ℹ web: queued · 0s
 ℹ web: building · 12s

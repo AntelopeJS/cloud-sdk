@@ -20,6 +20,7 @@ const MESSAGES = {
     confirmPlan: "Create and deploy?",
     created: "Created",
     existing: "existing",
+    existingReplaced: "existing: the upload replaces what runs there",
     invalidPort: "Use a port between 1 and 65535.",
     invalidServiceName:
       "Use lowercase letters, digits and dashes for the service name.",
@@ -66,7 +67,10 @@ const MESSAGES = {
     alreadyLoggedOut: "You were not logged in",
     workspacePreparing: "Waiting for your workspace to be prepared",
     workspaceNowReady: "Workspace ready",
+    workspaceStillPreparing:
+      "Your workspace is still being prepared. A deploy waits for it before it creates anything.",
     deployingNow: "deploying",
+    deployingFolder: "Deploying {folder} to {target}",
     phaseUploading: "uploading",
     phaseQueued: "queued",
     phaseBuilding: "building",
@@ -150,6 +154,7 @@ const MESSAGES = {
     confirmPlan: "Créer et déployer ?",
     created: "Créé",
     existing: "existant",
+    existingReplaced: "existant : l’envoi remplace ce qui y tourne",
     invalidPort: "Indiquez un port entre 1 et 65535.",
     invalidServiceName:
       "Utilisez des minuscules, des chiffres et des tirets pour le nom du service.",
@@ -198,7 +203,10 @@ const MESSAGES = {
     alreadyLoggedOut: "Vous n’étiez pas connecté",
     workspacePreparing: "Attente de la préparation de votre espace de travail",
     workspaceNowReady: "Espace de travail prêt",
+    workspaceStillPreparing:
+      "Votre espace de travail est encore en préparation. Un déploiement l’attend avant de créer quoi que ce soit.",
     deployingNow: "déploiement en cours",
+    deployingFolder: "Déploiement de {folder} vers {target}",
     phaseUploading: "envoi",
     phaseQueued: "en file d’attente",
     phaseBuilding: "construction",
