@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buffer } from "node:stream/consumers";
 import { describe, test, type TestContext } from "node:test";
+import { gunzipSync } from "node:zlib";
 import { extract } from "tar-stream";
 import { createSourceArchive } from "../src/archive.js";
 import { describeFailure } from "../src/error-messages.js";
@@ -15,7 +16,7 @@ type Entry = { file: string } | { link: string };
 async function entriesOf(archive: Buffer): Promise<Record<string, Entry>> {
   const unpack = extract();
   const entries: Record<string, Entry> = {};
-  unpack.end(archive);
+  unpack.end(gunzipSync(archive));
   for await (const entry of unpack) {
     const { name, type, linkname } = entry.header;
     const content = await buffer(entry);

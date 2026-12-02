@@ -6,14 +6,18 @@ import {
   type SseEvent,
 } from "@antelopejs/cloud-sdk";
 import { cloudApi } from "./api.js";
-import { createSourceArchive } from "./archive.js";
+import {
+  createSourceArchive,
+  type UploadNotice,
+  uploadNotice,
+} from "./archive.js";
 import { locateProjectRoot, readProjectConfig } from "./config.js";
 import { consoleUrl } from "./console-urls.js";
 import { CliError } from "./errors.js";
 import { createFirstDeployment } from "./first-deploy.js";
-import { message } from "./i18n.js";
+import { format, message } from "./i18n.js";
 import { asInvoked } from "./invocation.js";
-import { record } from "./output.js";
+import { feedback, record } from "./output.js";
 import { DeployProgress, progressData, TERMINAL_STATUSES } from "./progress.js";
 import {
   backendsFirst,
@@ -229,13 +233,51 @@ async function reportFailure(
   });
 }
 
+function noticeText(
+  { envFiles, credentialFiles }: UploadNotice,
+  service: string,
+  lang: string | undefined,
+): string {
+  const files = envFiles.join(", ");
+  const credentials = credentialFiles.join(", ");
+  if (files === "")
+    return format("credentialsRemoved", lang, { files: credentials });
+  if (credentials === "")
+    return format("envFilesLeftOut", lang, { files, service });
+  return format("envFilesLeftOutCredentialsRemoved", lang, {
+    files,
+    credentialFiles: credentials,
+    service,
+  });
+}
+
+/** Says, before the upload, which env files it leaves out and which registry files lose their credentials. */
+async function warnUploadNotice(
+  run: DeployRun,
+  service: string,
+  sourceRoot: string,
+): Promise<void> {
+  const notice = await uploadNotice(sourceRoot);
+  if (notice.envFiles.length === 0 && notice.credentialFiles.length === 0)
+    return;
+  feedback(run.runtime, run.options, {
+    type: "deploy_files_left_out",
+    data: { service, ...notice },
+    level: "warn",
+    text: noticeText(notice, service, run.options.lang),
+  });
+}
+
 async function uploadAndFollow(
   run: DeployRun,
   service: Service,
   progress: DeployProgress,
 ): Promise<void> {
+  if (!Object.hasOwn(run.config.services, service.name))
+    throw new CliError("unknown_service", service.name);
   const { path, dockerfile } = run.config.services[service.name];
   const sourceRoot = await resolveServiceRoot(run.root, path);
+  await warnUploadNotice(run, service.name, sourceRoot);
   const archive = await createSourceArchive(sourceRoot, dockerfile);
   const receipt = await run.api
     .deploy(service.id, archive)
