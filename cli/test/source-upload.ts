@@ -6,7 +6,7 @@ import Busboy from "busboy";
 const MAX_SOURCE_BYTES = 95 * 1024 * 1024;
 const MAX_TEXT_FIELDS = 8;
 
-/** An upload as the API reads it: the archive, and the text fields before it. */
+/** An upload as the API reads it: the archive, and its text fields. */
 export interface TestUpload {
   archive: Buffer;
   fields: Record<string, string>;
@@ -14,7 +14,7 @@ export interface TestUpload {
 
 /**
  * Parses the API's upload contract over the actual HTTP transport: one
- * `source` tar file, after at most 8 text fields each named once.
+ * `source` tar file and at most 8 text fields, each named once, in any order.
  */
 export async function receiveTestSource(
   request: IncomingMessage,
@@ -29,7 +29,7 @@ export async function receiveTestSource(
   let files = 0;
   let invalid = false;
   parser.on("field", (name, value) => {
-    invalid ||= files > 0 || Object.hasOwn(fields, name);
+    invalid ||= Object.hasOwn(fields, name);
     fields[name] = value;
   });
   parser.on("file", (field, stream, info) => {

@@ -67,6 +67,8 @@ interface CliRecords {
   deploy_plan: DeployPlan & { environment: string; source: string };
   deploy_declined: DeployPlan;
   deploy_started: { service: string };
+  /** `--message` was given to an API that does not record it. */
+  deploy_message_unrecorded: { message: string };
   deploy_event: { service: string; event: SseEvent };
   deploy_detached: DeploymentRecord;
   deploy_timeout: DeploymentRecord;

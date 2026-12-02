@@ -27,6 +27,8 @@ interface MockState {
   archive: Buffer | null;
   /** The text fields of each upload the API accepted, in order. */
   uploadFields: Record<string, string>[];
+  /** What `/api/cloud/features` lists; null for an API without the route. */
+  features: string[] | null;
   /**
    * The API predates upload labels: like its busboy at `fields: 0`, it
    * refuses any text field as an invalid upload.
@@ -55,6 +57,7 @@ export const state: MockState = {
   authorizations: [],
   archive: null,
   uploadFields: [],
+  features: ["builds.upload-history"],
   refusesUploadFields: false,
   lastEventId: null,
   reconnectLogs: false,
@@ -129,6 +132,10 @@ function readAnswer(path: string): { status: number; body: JsonValue } | null {
       return { status: 200, body: project() };
     case "/api/cloud/projects/quota":
       return { status: 429, body: { error: "cloud.errors.services.limit" } };
+    case "/api/cloud/features":
+      return state.features === null
+        ? null
+        : { status: 200, body: { enabled: state.features } };
     case "/api/cloud/workspace-provisioning":
       return {
         status: 200,

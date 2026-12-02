@@ -255,7 +255,9 @@ and a quiet phase is reported every 30 seconds
 
 - **Message:** `-m "Fix the footer links"` describes the version in the
   console's deployment history: one line of at most 200 characters. Each
-  upload also sends the name of its folder.
+  upload also sends the name of its folder. A platform that does not record
+  them yet gets the folder without them, and `deploy` says the message was
+  not recorded.
 - **Timeout:** `deploy` stops following a deployment after 20 minutes
   (`--timeout <minutes>` to change it). The deployment itself keeps running:
   the command prints its console page and exits with an error.

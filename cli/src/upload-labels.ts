@@ -1,6 +1,9 @@
 import { basename } from "node:path";
+import type { CloudApi } from "@antelopejs/cloud-sdk";
 import { CliError } from "./errors.js";
 
+/** The API flag under which uploads keep their folder name and message. */
+const UPLOAD_HISTORY = "builds.upload-history";
 /** Characters of a deploy message, as the console's text box counts them. */
 const MAX_UPLOAD_MESSAGE_LENGTH = 200;
 /** Characters of a folder name: no file system allows a longer one. */
@@ -34,4 +37,17 @@ export function uploadMessageOf(value: string | undefined): string | undefined {
 export function folderNameOf(folder: string): string | undefined {
   const name = basename(folder).trim();
   return name && isShowable(name, MAX_FOLDER_NAME_LENGTH) ? name : undefined;
+}
+
+/**
+ * Whether the API keeps an upload's folder name and message. An API that
+ * predates them refuses the upload that carries them, so an API that cannot
+ * say, or answers nothing usable, gets uploads without them.
+ */
+export async function keepsUploadLabels(api: CloudApi): Promise<boolean> {
+  try {
+    return (await api.enabledFeatures()).includes(UPLOAD_HISTORY);
+  } catch {
+    return false;
+  }
 }

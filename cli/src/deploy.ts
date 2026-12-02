@@ -13,7 +13,7 @@ import { CliError } from "./errors.js";
 import { createFirstDeployment } from "./first-deploy.js";
 import { message } from "./i18n.js";
 import { asInvoked } from "./invocation.js";
-import { record } from "./output.js";
+import { feedback, record } from "./output.js";
 import { DeployProgress, progressData, TERMINAL_STATUSES } from "./progress.js";
 import {
   backendsFirst,
@@ -32,7 +32,11 @@ import type {
   ProjectConfig,
   Runtime,
 } from "./types.js";
-import { folderNameOf, uploadMessageOf } from "./upload-labels.js";
+import {
+  folderNameOf,
+  keepsUploadLabels,
+  uploadMessageOf,
+} from "./upload-labels.js";
 import { timeoutOf } from "./validation.js";
 import { ensureWorkspaceReady } from "./workspace.js";
 
@@ -54,8 +58,11 @@ interface DeployRun {
   config: ProjectConfig;
   project: Project;
   timeoutMs: number;
-  /** What `--message` says of this version, sent with each upload. */
-  message: string | undefined;
+  /**
+   * What each upload says of itself: `--message`, and its folder's name.
+   * Null when the API would not keep them: the uploads go without them.
+   */
+  labels: { message: string | undefined } | null;
 }
 
 /** One deployment being followed. */
@@ -242,11 +249,12 @@ async function uploadAndFollow(
   const { path, dockerfile } = run.config.services[service.name];
   const sourceRoot = await resolveServiceRoot(run.root, path);
   const archive = await createSourceArchive(sourceRoot, dockerfile);
+  const labels =
+    run.labels === null
+      ? {}
+      : { folderName: folderNameOf(sourceRoot), message: run.labels.message };
   const receipt = await run.api
-    .deploy(service.id, archive, {
-      folderName: folderNameOf(sourceRoot),
-      message: run.message,
-    })
+    .deploy(service.id, archive, labels)
     .catch((error: unknown) => {
       if (error instanceof InvalidApiResponseError)
         throw new CliError(error.code, { cause: error });
@@ -387,15 +395,23 @@ export async function deploy(
   deployOptions: DeployOptions = {},
 ): Promise<void> {
   const timeoutMs = timeoutOf(deployOptions.timeout);
-  const message = uploadMessageOf(deployOptions.message);
+  const uploadMessage = uploadMessageOf(deployOptions.message);
   const target = await prepare(runtime, options, deployOptions, requested);
   if (!target) return;
   const startedAt = runtime.now();
+  const keepsLabels = await keepsUploadLabels(target.api);
+  if (uploadMessage && !keepsLabels)
+    feedback(runtime, options, {
+      type: "deploy_message_unrecorded",
+      data: { message: uploadMessage },
+      level: "warn",
+      text: message("messageUnrecorded", options.lang),
+    });
   const run: DeployRun = {
     runtime,
     options,
     timeoutMs,
-    message,
+    labels: keepsLabels ? { message: uploadMessage } : null,
     api: target.api,
     credentials: target.credentials,
     root: target.root,

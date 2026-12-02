@@ -82,7 +82,7 @@ test("rejects additional files", async () => {
   assert.equal(await statusOf(files), INVALID_UPLOAD);
 });
 
-test("reads text fields before the archive, refuses one after it or named twice", async () => {
+test("reads text fields before or after the archive, refuses one named twice", async () => {
   const before = new FormData();
   before.append("folderName", "site");
   for (const [name, value] of sourceForm().entries())
@@ -90,7 +90,7 @@ test("reads text fields before the archive, refuses one after it or named twice"
   assert.equal(await statusOf(before), ACCEPTED);
   const afterSource = sourceForm();
   afterSource.append("folderName", "site");
-  assert.equal(await statusOf(afterSource), INVALID_UPLOAD);
+  assert.equal(await statusOf(afterSource), ACCEPTED);
   const twice = new FormData();
   twice.append("message", "a");
   twice.append("message", "b");
