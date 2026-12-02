@@ -106,13 +106,16 @@ describe("source archive: links", () => {
     assert.match(problem?.fixes?.[0] ?? "", /\.cloudignore/);
   });
 
-  test("leaves out a link the .cloudignore lists", async (t) => {
-    const made = await folders(t);
-    if (!made) return;
-    const { app, outside } = made;
-    await symlink(outside, join(app, "shared"), "junction");
-    await writeFile(join(app, ".cloudignore"), "probe\nshared\n");
-    const entries = await entriesOf(await createSourceArchive(app));
-    assert.equal(Object.hasOwn(entries, "shared"), false);
-  });
+  for (const line of ["shared", "shared/", "/shared/"]) {
+    test(`leaves out a link to a folder the .cloudignore lists as ${line}`, async (t) => {
+      const made = await folders(t);
+      if (!made) return;
+      const { app, outside } = made;
+      await symlink(outside, join(app, "shared"), "junction");
+      await writeFile(join(app, ".cloudignore"), `probe\n${line}\n`);
+      const entries = await entriesOf(await createSourceArchive(app));
+      assert.equal(Object.hasOwn(entries, "shared"), false);
+      assert.equal(Object.hasOwn(entries, "server.js"), true);
+    });
+  }
 });

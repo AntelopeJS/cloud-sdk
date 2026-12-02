@@ -30,6 +30,11 @@ async function ignoreRules(root: string): Promise<string[]> {
   }
 }
 
+/**
+ * The files of the folder the filter keeps, by tar name. A link is also
+ * tested as a folder, so a `.cloudignore` line such as `shared/` leaves out
+ * the link `shared` to a folder.
+ */
 async function filesUnder(
   root: string,
   filter: ReturnType<typeof ignore>,
@@ -45,7 +50,10 @@ async function filesUnder(
           ? []
           : filesUnder(root, filter, path);
       }
-      return filter.ignores(name) ? [] : [name];
+      const ignored =
+        filter.ignores(name) ||
+        (entry.isSymbolicLink() && filter.ignores(`${name}/`));
+      return ignored ? [] : [name];
     }),
   );
   return nested.flat().sort();
