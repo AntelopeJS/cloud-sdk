@@ -54,7 +54,7 @@
     "openapi-fetch": "^0.14.0"
   },
   "devDependencies": {
-    "@antelopejs/tooling-configs": "^0.10.18",
+    "@antelopejs/tooling-configs": "~0.10.18",
     "@types/node": "^22.20.7",
     "openapi-typescript": "^7.9.1",
     "oxfmt": "^0.80.0",
