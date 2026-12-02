@@ -234,6 +234,8 @@ async function uploadAndFollow(
   service: Service,
   progress: DeployProgress,
 ): Promise<void> {
+  if (!Object.hasOwn(run.config.services, service.name))
+    throw new CliError("unknown_service", service.name);
   const { path, dockerfile } = run.config.services[service.name];
   const sourceRoot = await resolveServiceRoot(run.root, path);
   const archive = await createSourceArchive(sourceRoot, dockerfile);
