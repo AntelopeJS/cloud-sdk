@@ -7,6 +7,7 @@ import {
   DEFAULT_API_URL,
   exchangeDevice,
   InvalidApiResponseError,
+  revokeToken,
 } from "../src/index.js";
 
 interface Sent {
@@ -91,6 +92,26 @@ describe("endpoint", () => {
       device_name: "Antelope DMS",
     });
     assert.equal(sent[1]?.url, `${DEFAULT_API_URL}/api/cloud/cli/token`);
+  });
+
+  test("a token revokes itself with a DELETE that presents it, and a refusal keeps its status", async () => {
+    const accepted = recorder(() => new Response(null, { status: 200 }));
+    await revokeToken("aclt.t-1", {
+      baseUrl: OTHER_ORIGIN,
+      fetch: accepted.send,
+    });
+    const [request] = accepted.sent;
+    assert.equal(request?.method, "DELETE");
+    assert.equal(request?.url, `${OTHER_ORIGIN}/api/cloud/cli/token`);
+    assert.equal(request?.authorization, "Bearer aclt.t-1");
+
+    for (const status of [401, 404]) {
+      const refused = recorder(() => json(status, JSON.stringify("refused")));
+      await assert.rejects(
+        revokeToken("aclt.t-1", { fetch: refused.send }),
+        (error) => error instanceof CloudApiError && error.status === status,
+      );
+    }
   });
 });
 

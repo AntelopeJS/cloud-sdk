@@ -269,40 +269,8 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/WorkspaceProvisioning' }
         default: { $ref: '#/components/responses/Error' }
-  /api/cloud/cli/device:
-    post:
-      operationId: createDeviceAuthorization
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                device_name: { type: string }
-      responses:
-        '200':
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/DeviceAuthorization' }
-        default: { $ref: '#/components/responses/Error' }
-  /api/cloud/cli/token:
-    post:
-      operationId: exchangeDeviceCode
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [device_code]
-              properties:
-                device_code: { type: string }
-      responses:
-        '200':
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/DeviceToken' }
-        default: { $ref: '#/components/responses/Error' }
+  /api/cloud/cli/device: { $ref: 'cli.yaml#/paths/device' }
+  /api/cloud/cli/token: { $ref: 'cli.yaml#/paths/token' }
   /api/cloud/features: { $ref: 'features.yaml#/paths/features' }
   /api/cloud/projects/: { $ref: 'projects.yaml#/paths/projects' }
   /api/cloud/projects/{projectId}:
