@@ -137,8 +137,9 @@ are read from the service, so there is none to show before it exists.
 `--yes` (CI) never prompts: it uses the defaults and `--project`, `--region`,
 `--port` when given, and stops without creating anything when the default name
 is taken, invalid, or not allowed. Without `--yes` and without a terminal to
-ask on, `deploy` prints the plan `--yes` would run, then stops before any
-write with exit code 2 and names the flags to pass. A service the plan marks
+ask on, `deploy` prints the plan `--yes` would run, then stops at once, before
+any write, with exit code 2 and names the flags to pass. It names a workspace
+still being prepared rather than waiting for it. A service the plan marks
 `existing: the upload replaces what runs there` would be replaced:
 
 ```sh
