@@ -164,6 +164,12 @@ export const FR: ProblemTexts = {
     reason: "Le délai est un nombre de minutes.",
     fixes: ["Passez-le ainsi : --timeout 30"],
   },
+  invalid_upload_message: {
+    title: "--message invalide",
+    reason:
+      "Décrivez cette version en une ligne de 200 caractères au plus, sans caractère de contrôle.",
+    fixes: ['Passez-le ainsi : -m "Corrige les liens du pied de page"'],
+  },
   invalid_port: {
     title: "Port invalide « {detail} »",
     reason: "Un port est un nombre entier de 1 à 65535.",

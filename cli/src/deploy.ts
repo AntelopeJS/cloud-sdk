@@ -32,6 +32,7 @@ import type {
   ProjectConfig,
   Runtime,
 } from "./types.js";
+import { folderNameOf, uploadMessageOf } from "./upload-labels.js";
 import { timeoutOf } from "./validation.js";
 import { ensureWorkspaceReady } from "./workspace.js";
 
@@ -53,6 +54,8 @@ interface DeployRun {
   config: ProjectConfig;
   project: Project;
   timeoutMs: number;
+  /** What `--message` says of this version, sent with each upload. */
+  message: string | undefined;
 }
 
 /** One deployment being followed. */
@@ -240,7 +243,10 @@ async function uploadAndFollow(
   const sourceRoot = await resolveServiceRoot(run.root, path);
   const archive = await createSourceArchive(sourceRoot, dockerfile);
   const receipt = await run.api
-    .deploy(service.id, archive)
+    .deploy(service.id, archive, {
+      folderName: folderNameOf(sourceRoot),
+      message: run.message,
+    })
     .catch((error: unknown) => {
       if (error instanceof InvalidApiResponseError)
         throw new CliError(error.code, { cause: error });
@@ -381,6 +387,7 @@ export async function deploy(
   deployOptions: DeployOptions = {},
 ): Promise<void> {
   const timeoutMs = timeoutOf(deployOptions.timeout);
+  const message = uploadMessageOf(deployOptions.message);
   const target = await prepare(runtime, options, deployOptions, requested);
   if (!target) return;
   const startedAt = runtime.now();
@@ -388,6 +395,7 @@ export async function deploy(
     runtime,
     options,
     timeoutMs,
+    message,
     api: target.api,
     credentials: target.credentials,
     root: target.root,

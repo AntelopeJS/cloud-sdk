@@ -34,6 +34,7 @@ const QUOTA_ERROR_PREFIX = "cloud.errors.limits.";
 const USAGE_CODES = new Set([
   "invalid_api_url",
   "invalid_timeout",
+  "invalid_upload_message",
   "invalid_port",
   "invalid_project_slug",
   "invalid_service_name",
@@ -65,6 +66,7 @@ const API_PROBLEMS = new Map<string, string>([
   ["cloud.errors.settings.invalid_shared_paths", "api.invalidSharedPaths"],
   ["cloud.errors.settings.not_a_repository_source", "api.notARepositorySource"],
   ["cloud.errors.builds.unsupported_source_archive", "api.unreadableSource"],
+  ["cloud.errors.builds.invalid_upload_message", "invalid_upload_message"],
   ["cloud.errors.builds.no_build_recipe", "api.unbuildable"],
   ["cloud.errors.builds.missing_start_script", "api.missingStartScript"],
   ["cloud.errors.builds.monorepo_unsupported", "api.monorepoUnsupported"],

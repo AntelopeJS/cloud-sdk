@@ -160,6 +160,12 @@ export const EN: ProblemTexts = {
     reason: "The timeout is a number of minutes.",
     fixes: ["Pass it as --timeout 30"],
   },
+  invalid_upload_message: {
+    title: "Invalid --message",
+    reason:
+      "Describe this version in one line of at most 200 characters, without control characters.",
+    fixes: ['Pass it as -m "Fix the footer links"'],
+  },
   invalid_port: {
     title: 'Invalid port "{detail}"',
     reason: "A port is a whole number from 1 to 65535.",

@@ -25,6 +25,13 @@ interface MockState {
   /** The Authorization header of each request, in order; empty when absent. */
   authorizations: string[];
   archive: Buffer | null;
+  /** The text fields of each upload the API accepted, in order. */
+  uploadFields: Record<string, string>[];
+  /**
+   * The API predates upload labels: like its busboy at `fields: 0`, it
+   * refuses any text field as an invalid upload.
+   */
+  refusesUploadFields: boolean;
   lastEventId: string | null;
   reconnectLogs: boolean;
   logRequests: number;
@@ -47,6 +54,8 @@ export const state: MockState = {
   requests: [],
   authorizations: [],
   archive: null,
+  uploadFields: [],
+  refusesUploadFields: false,
   lastEventId: null,
   reconnectLogs: false,
   logRequests: 0,
@@ -77,7 +86,11 @@ async function sourceDeployment(
 ): Promise<void> {
   try {
     assert.match(request.headers.authorization ?? "", /^Bearer \S+$/);
-    state.archive = await receiveTestSource(request);
+    const upload = await receiveTestSource(request);
+    const hasFields = Object.keys(upload.fields).length > 0;
+    assert.ok(!(state.refusesUploadFields && hasFields));
+    state.archive = upload.archive;
+    state.uploadFields.push(upload.fields);
     json(response, 202, {
       deploymentId: "deployment-1",
       buildId: "build-1",

@@ -36,6 +36,23 @@ wait. An upload the API accepts with an answer that is not a deployment receipt
 is an `InvalidApiResponseError`. `@antelopejs/cloud-sdk/errors` exports both
 classes without loading the client.
 
+## Upload a source
+
+```ts
+const receipt = await api.deploy(serviceId, archive, {
+  folderName: "my-site",
+  message: "Fix the footer links",
+});
+```
+
+`deploy` sends one tar archive (a `Uint8Array`) and answers the receipt of the
+deployment it queued. Both labels are optional: the deployment history shows
+the folder's name and the message, one line of at most 200 characters, while
+the API's `builds.upload-history` flag is on, and ignores them otherwise. A
+blank label is not sent. An API that predates the labels refuses any of them
+with `cloud.errors.builds.invalid_upload`: `deploy` then sends the archive once
+more, alone.
+
 ## Device login
 
 A device login (RFC 8628) gets a token without handling a password:

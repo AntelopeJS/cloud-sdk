@@ -50,6 +50,8 @@ export interface DeployOptions {
   port?: string;
   /** Minutes to follow one service's deployment before giving up. */
   timeout?: string;
+  /** One line on what this version changes, shown in the deployment history. */
+  message?: string;
 }
 
 export interface LogsOptions {

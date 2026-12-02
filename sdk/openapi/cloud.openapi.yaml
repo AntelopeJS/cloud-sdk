@@ -402,10 +402,18 @@ paths:
               additionalProperties: false
               required: [source]
               properties:
+                folderName:
+                  type: string
+                  maxLength: 255
+                  description: Name of the folder the archive was made from, sent before source. Trimmed; blank reads as absent; a control or bidirectional character is refused with cloud.errors.builds.invalid_folder_name. Kept while the server's builds.upload-history flag is on, ignored otherwise. A server that predates the field refuses any text part with cloud.errors.builds.invalid_upload.
+                message:
+                  type: string
+                  maxLength: 200
+                  description: One line on what this version changes, shown in the deployment history, sent before source. Trimmed; blank reads as absent; a line break, a control or bidirectional character, or more than 200 UTF-16 units is refused with cloud.errors.builds.invalid_upload_message. Kept while the server's builds.upload-history flag is on, ignored otherwise.
                 source:
                   type: string
                   format: binary
-                  description: Non-empty source tar archive (.tar) of at most 95 MiB, the upload_bytes ceiling no plan raises. The Cloudflare edge refuses a request body above 100 MB with its own 413 page before the API sees it. No other parts are accepted. Tenant upload quotas also apply.
+                  description: Non-empty source tar archive (.tar) of at most 95 MiB, the upload_bytes ceiling no plan raises. The Cloudflare edge refuses a request body above 100 MB with its own 413 page before the API sees it. The only file part. Tenant upload quotas also apply.
             encoding:
               source:
                 contentType: application/x-tar

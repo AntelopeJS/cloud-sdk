@@ -253,6 +253,9 @@ terminal (CI logs, a pipe), the output is plain lines with no control codes,
 and a quiet phase is reported every 30 seconds
 (`web: still building · 2m 30s`).
 
+- **Message:** `-m "Fix the footer links"` describes the version in the
+  console's deployment history: one line of at most 200 characters. Each
+  upload also sends the name of its folder.
 - **Timeout:** `deploy` stops following a deployment after 20 minutes
   (`--timeout <minutes>` to change it). The deployment itself keeps running:
   the command prints its console page and exits with an error.
