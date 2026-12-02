@@ -80,6 +80,7 @@ const API_PROBLEMS = new Map<string, string>([
   ],
   ["cloud.errors.builds.source_too_large_upload", "api.expandedUploadTooLarge"],
   ["cloud.errors.builds.uploads_busy", "api.uploadsBusy"],
+  ["cloud.errors.builds.upload_stalled", "api.uploadStalled"],
   [
     "cloud.errors.builds.node_version_unsupported",
     "api.nodeVersionUnsupported",

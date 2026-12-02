@@ -30,6 +30,11 @@ export const UPLOAD_EN: ProblemTexts = {
     reason: "Nothing was deployed.",
     fixes: ["Run ajs-cloud deploy again in a minute"],
   },
+  "api.uploadStalled": {
+    title: "The upload stopped sending data for 30 seconds",
+    reason: "The platform dropped it. Nothing was deployed.",
+    fixes: ["Check the network connection, then run ajs-cloud deploy again"],
+  },
   "api.deployRight": {
     title: "Your role does not allow deploying this service",
     reason: "You can see its project, but deploying needs the deploy right.",

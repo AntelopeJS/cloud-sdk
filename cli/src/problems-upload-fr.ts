@@ -32,6 +32,11 @@ export const UPLOAD_FR: ProblemTexts = {
     reason: "Rien n’a été déployé.",
     fixes: ["Relancez ajs-cloud deploy dans une minute"],
   },
+  "api.uploadStalled": {
+    title: "L’envoi n’a plus transmis de données pendant 30 secondes",
+    reason: "La plateforme l’a abandonné. Rien n’a été déployé.",
+    fixes: ["Vérifiez la connexion réseau, puis relancez ajs-cloud deploy"],
+  },
   "api.deployRight": {
     title: "Votre rôle ne permet pas de déployer ce service",
     reason:

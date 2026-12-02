@@ -116,6 +116,18 @@ describe("upload refusals of the current API", () => {
     );
   });
 
+  test("an upload the platform dropped for silence says to check the network and deploy again", () => {
+    const error = refusal(408, "cloud.errors.builds.upload_stalled");
+    assert.equal(
+      describeApiError(error, "en").title,
+      "The upload stopped sending data for 30 seconds",
+    );
+    assert.equal(
+      describeApiError(error, "fr").title,
+      "L’envoi n’a plus transmis de données pendant 30 secondes",
+    );
+  });
+
   test("a platform fault while the upload is prepared says to deploy again later", () => {
     const error = refusal(503, "cloud.errors.infra.unavailable");
     assert.equal(
