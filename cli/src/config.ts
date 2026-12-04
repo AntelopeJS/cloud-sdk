@@ -46,13 +46,11 @@ export async function readCredentials(
       await readFile(join(configHome, CREDENTIALS_PATH), "utf8"),
     );
   } catch (error) {
-    if (
-      !(
-        error instanceof Error &&
-        "code" in error &&
-        error.code === MISSING_FILE
-      )
-    )
+    if (!(
+      error instanceof Error &&
+      "code" in error &&
+      error.code === MISSING_FILE
+    ))
       throw error;
   }
   if (!isCredentials(value)) throw new CliError("not_authenticated");
