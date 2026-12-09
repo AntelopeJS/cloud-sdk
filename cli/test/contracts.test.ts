@@ -162,7 +162,8 @@ describe("contracts: Dockerfiles and streams", () => {
       },
     });
     const read = async (): Promise<void> => {
-      for await (const event of parseSse(new Response(endless))) void event;
+      for await (const event of parseSse(new Response(endless)))
+        assert.ok(event);
     };
     await assert.rejects(read(), /invalid_api_response/);
     assert.ok(sent <= 32, `read ${sent} chunks before stopping`);
