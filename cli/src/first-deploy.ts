@@ -16,8 +16,6 @@ import { CliError } from "./errors.js";
 import { type MessageKey, message } from "./i18n.js";
 import { asInvoked } from "./invocation.js";
 import {
-  alternativeAppName,
-  defaultAppName,
   isValidProjectSlug,
   isValidServiceName,
   suggestProjectSlug,
@@ -42,8 +40,6 @@ import { ensureWorkspaceReady, preparingWorkspace } from "./workspace.js";
 type ProjectSummary = components["schemas"]["ProjectList"]["projects"][number];
 
 const SLUG_TAKEN = "cloud.errors.projects.slug_taken";
-const APP_NAME_TAKEN = "cloud.errors.services.app_name_taken";
-const MAX_APP_NAME_ATTEMPTS = 3;
 const MAX_PROMPT_ATTEMPTS = 5;
 const SERVICE_ROOT_PATH = ".";
 const YES_FLAG = "--yes";
@@ -329,9 +325,8 @@ async function ensureProject(
 /**
  * Creates the production service the folder uploads to, public on its port.
  *
- * The application name is the public subdomain, unique across the platform:
- * when the derived one is someone else's, a short random suffix is tried
- * rather than asking the user to invent a hostname.
+ * The application name is left to the server, which derives one no other
+ * workspace can guess; the created service carries it.
  */
 async function createUploadService(
   context: FirstDeployContext,
@@ -339,33 +334,18 @@ async function createUploadService(
   name: string,
   port: number | null,
 ): Promise<string> {
-  let appName = defaultAppName(target.slug, name);
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      const created = await context.api.createService(
-        target.projectId,
-        target.environmentId,
-        { name, appName, source: { type: "upload" }, port, isPublic: !!port },
-      );
-      feedback(context.runtime, context.options, {
-        type: "service_created",
-        data: created,
-        level: "success",
-        text: `${text(context, "created")}: ${created.name} (${created.appName})`,
-      });
-      return created.serviceId;
-    } catch (error) {
-      const canRetry = attempt < MAX_APP_NAME_ATTEMPTS;
-      if (!canRetry || !isApiError(error, APP_NAME_TAKEN)) throw error;
-      appName = alternativeAppName(defaultAppName(target.slug, name));
-      feedback(context.runtime, context.options, {
-        type: "app_name_retry",
-        data: { appName },
-        level: "info",
-        text: `${text(context, "appNameRetry")} ${appName}`,
-      });
-    }
-  }
+  const created = await context.api.createService(
+    target.projectId,
+    target.environmentId,
+    { name, source: { type: "upload" }, port, isPublic: !!port },
+  );
+  feedback(context.runtime, context.options, {
+    type: "service_created",
+    data: created,
+    level: "success",
+    text: `${text(context, "created")}: ${created.name} (${created.appName})`,
+  });
+  return created.serviceId;
 }
 
 async function showCeiling(
