@@ -935,7 +935,15 @@ export interface components {
          */
         NewService: {
             name: string;
-            appName: string;
+            /**
+             * @description The public subdomain, `<appName>.antelopejs.io`, unique across the platform. A
+             *     name given is claimed exactly: `cloud.errors.services.invalid_app_name` refuses
+             *     one a new application may not claim, and `cloud.errors.services.app_name_taken`
+             *     one another application holds. Left out or blank, the server derives it from the
+             *     project, environment and service names and adds 8 random characters, such as
+             *     `shop-3f9a1c2e`. `CreatedService.appName` is the name the service got.
+             */
+            appName?: string;
             source: components["schemas"]["ServiceSource"];
             port?: number | null;
             isPublic?: boolean;
