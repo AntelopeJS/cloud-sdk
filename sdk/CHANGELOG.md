@@ -1,6 +1,29 @@
 # Changelog
 
 
+## v0.2.0
+
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.11...cloud-sdk-v0.2.0)
+
+### 🚀 Enhancements
+
+- **cli:** Describe a folder version with deploy -m ([#77](https://github.com/AntelopeJS/cloud-sdk/pull/77))
+
+### 🩹 Fixes
+
+- **cli:** Revoke the token on the server at logout ([#76](https://github.com/AntelopeJS/cloud-sdk/pull/76))
+- **deps:** Update non-major dependencies ([#82](https://github.com/AntelopeJS/cloud-sdk/pull/82))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.10.19 ([#68](https://github.com/AntelopeJS/cloud-sdk/pull/68))
+- **deps:** Update antelopejs tooling configs ([#80](https://github.com/AntelopeJS/cloud-sdk/pull/80))
+- **deps:** Update dependency @antelopejs/tooling-configs to ~0.11.0 ([#85](https://github.com/AntelopeJS/cloud-sdk/pull/85))
+
+### ❤️ Contributors
+
+- dada-sudo
+
 ## v0.1.11
 
 [compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.10...cloud-sdk-v0.1.11)
