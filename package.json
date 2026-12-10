@@ -19,7 +19,8 @@
     "suppressions:update": "antelopejs-suppressions --update",
     "sync:check": "antelopejs-sync --check",
     "format": "oxfmt .",
-    "knip": "knip"
+    "knip": "knip",
+    "ci:gates": "npx -y --loglevel=error github:AntelopeJS/.github#v2 docs skills extra module-locks secrets"
   },
   "devDependencies": {
     "@antelopejs/tooling-configs": "~0.11.0",
