@@ -1,6 +1,40 @@
 # Changelog
 
 
+## v0.2.5
+
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.2.4...cloud-cli-v0.2.5)
+
+### 🚀 Enhancements
+
+- **cli:** Describe a folder version with deploy -m ([#77](https://github.com/AntelopeJS/cloud-sdk/pull/77))
+
+### 🩹 Fixes
+
+- **lint:** Satisfy the next tooling-configs rules ([#69](https://github.com/AntelopeJS/cloud-sdk/pull/69))
+- **cli:** Leave .env files and registry tokens out of the upload ([#72](https://github.com/AntelopeJS/cloud-sdk/pull/72))
+- **cli:** Compress the folder and check the limits before uploading ([#70](https://github.com/AntelopeJS/cloud-sdk/pull/70))
+- **cli:** Upload links that stay inside the folder ([#71](https://github.com/AntelopeJS/cloud-sdk/pull/71))
+- **cli:** Say how to relink a folder whose link is gone ([#73](https://github.com/AntelopeJS/cloud-sdk/pull/73))
+- **cli:** Print the deploy plan before refusing and before each upload ([#75](https://github.com/AntelopeJS/cloud-sdk/pull/75))
+- **cli:** Explain the upload refusals of the current API ([#78](https://github.com/AntelopeJS/cloud-sdk/pull/78))
+- **cli:** Revoke the token on the server at logout ([#76](https://github.com/AntelopeJS/cloud-sdk/pull/76))
+- **cli:** Drain the SSE test stream without a meaningless void ([#83](https://github.com/AntelopeJS/cloud-sdk/pull/83))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/core to v1.25.2 ([#67](https://github.com/AntelopeJS/cloud-sdk/pull/67))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.10.19 ([#68](https://github.com/AntelopeJS/cloud-sdk/pull/68))
+- **deps:** Update dependency @antelopejs/core to v1.25.3 ([#79](https://github.com/AntelopeJS/cloud-sdk/pull/79))
+- **deps:** Update antelopejs tooling configs ([#80](https://github.com/AntelopeJS/cloud-sdk/pull/80))
+- **deps:** Update dependency @antelopejs/core to v1.25.5 ([#84](https://github.com/AntelopeJS/cloud-sdk/pull/84))
+- **deps:** Update dependency @antelopejs/tooling-configs to ~0.11.0 ([#85](https://github.com/AntelopeJS/cloud-sdk/pull/85))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+- dada-sudo
+
 ## v0.2.4
 
 [compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.2.3...cloud-cli-v0.2.4)
