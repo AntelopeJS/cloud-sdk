@@ -5,10 +5,18 @@ schemas:
       from: an upload each `ajs cloud deploy` carries, or a repository AntelopeJS Cloud
       builds at each push.
     type: object
-    required: [name, appName, source]
+    required: [name, source]
     properties:
       name: { type: string }
-      appName: { type: string }
+      appName:
+        description: |
+          The public subdomain, `<appName>.antelopejs.io`, unique across the platform. A
+          name given is claimed exactly: `cloud.errors.services.invalid_app_name` refuses
+          one a new application may not claim, and `cloud.errors.services.app_name_taken`
+          one another application holds. Left out or blank, the server derives it from the
+          project, environment and service names and adds 8 random characters, such as
+          `shop-3f9a1c2e`. `CreatedService.appName` is the name the service got.
+        type: string
       source: { $ref: '#/schemas/ServiceSource' }
       port: { type: [integer, "null"] }
       isPublic: { type: boolean }

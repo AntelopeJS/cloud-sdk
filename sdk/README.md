@@ -113,7 +113,7 @@ The key is scoped to the workspace and to the member who sends it. The same key 
 
 ## Create a service from a repository
 
-A `repository` source builds a repository at each push to its branch, with the Dockerfile `dockerfilePath` names. Give the container's `port`, and set `isPublic` to serve it on its own address:
+A `repository` source builds a repository at each push to its branch, with the Dockerfile `dockerfilePath` names. Give the container's `port`, and set `isPublic` to serve it on its own address. Leave `appName` out and the server derives that address from the project, environment and service names, with 8 random characters that keep other workspaces from guessing it; the created service answers the name it got:
 
 ```ts
 import { CloudApi } from "@antelopejs/cloud-sdk";
@@ -124,7 +124,6 @@ const environmentId = "…";
 
 const service = await api.createService(projectId, environmentId, {
   name: "dashboard",
-  appName: "dashboard",
   source: {
     type: "repository",
     repository: "acme/shop",
@@ -136,7 +135,7 @@ const service = await api.createService(projectId, environmentId, {
 console.log(service);
 ```
 
-In a monorepo, `rootPath` names the folder the service builds from, and `sharedPaths` the paths outside it a push rebuilds the service for:
+In a monorepo, `rootPath` names the folder the service builds from, and `sharedPaths` the paths outside it a push rebuilds the service for. An `appName` given, `shop-web` here, is claimed exactly, and refused with `cloud.errors.services.app_name_taken` when another application holds it:
 
 ```ts
 import { CloudApi } from "@antelopejs/cloud-sdk";

@@ -64,6 +64,8 @@ export const SERVICES_PATH =
   "/api/cloud/projects/project-new/environments/environment-new/services";
 export const EXISTING_SERVICES_PATH =
   "/api/cloud/projects/project-demo/environments/environment-demo/services";
+/** The application name the API derives for a service created without one. */
+export const SERVER_APP_NAME = "fresh-3f9a1c2e";
 
 export let api: MockApi;
 let origin = "";
@@ -142,7 +144,7 @@ function createdService(path: string): ApiReply {
     body: {
       serviceId: "service-new",
       name,
-      appName: textAt(body, "appName"),
+      appName: SERVER_APP_NAME,
     },
   };
 }
