@@ -5,7 +5,7 @@ uses, without the CLI. Its only runtime dependency is `openapi-fetch`.
 
 ## Install
 
-Node.js 20.19 or later is required.
+Node.js 22.12 or later is required.
 
 ```sh
 npm install @antelopejs/cloud-sdk

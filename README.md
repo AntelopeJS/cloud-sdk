@@ -17,7 +17,7 @@ This repository holds the two public npm packages of AntelopeJS Cloud:
 - `@antelopejs/cloud-sdk` in [`sdk/`](sdk/README.md) is a typed client for the AntelopeJS Cloud API. Its types are generated from the OpenAPI spec in `sdk/openapi/`, which the package also ships.
 - `@antelopejs/cloud` in [`cli/`](cli/README.md) is the command-line client, run as `ajs cloud`. It deploys a folder to AntelopeJS Cloud and operates it, through the SDK.
 
-Both need Node.js 20.19 or later.
+Both need Node.js 22.12 or later.
 
 ## Install
 
