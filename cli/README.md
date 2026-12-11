@@ -5,7 +5,7 @@ run `ajs cloud deploy`, and get a public URL.
 
 ## Install
 
-Node.js 20.19 or later is required. The CLI prints through the output module
+Node.js 22.12 or later is required. The CLI prints through the output module
 of AntelopeJS core (`@antelopejs/core/cli`), a peer dependency that npm and
 pnpm install with it.
 
