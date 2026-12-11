@@ -1,6 +1,18 @@
 # Changelog
 
 
+## v0.3.0
+
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.2.5...cloud-cli-v0.3.0)
+
+### 🚀 Enhancements
+
+- Require Node.js 22.12 or later ([#87](https://github.com/AntelopeJS/cloud-sdk/pull/87))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.2.5
 
 [compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.2.4...cloud-cli-v0.2.5)
