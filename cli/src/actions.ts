@@ -49,6 +49,7 @@ export {
   maintenanceSet,
   maintenanceShow,
 } from "./maintenance.js";
+export { registryFree, registryShow } from "./registry.js";
 export { revisions } from "./revisions.js";
 export { status } from "./status.js";
 

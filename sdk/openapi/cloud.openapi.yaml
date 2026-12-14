@@ -272,6 +272,8 @@ paths:
   /api/cloud/cli/device: { $ref: 'cli.yaml#/paths/device' }
   /api/cloud/cli/token: { $ref: 'cli.yaml#/paths/token' }
   /api/cloud/features: { $ref: 'features.yaml#/paths/features' }
+  /api/cloud/registry-storage/: { $ref: 'registry.yaml#/paths/registryStorage' }
+  /api/cloud/registry-storage/free-space: { $ref: 'registry.yaml#/paths/registryFreeSpace' }
   /api/cloud/projects/: { $ref: 'projects.yaml#/paths/projects' }
   /api/cloud/projects/{projectId}:
     get:

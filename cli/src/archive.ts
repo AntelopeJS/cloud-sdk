@@ -183,7 +183,8 @@ async function containedLinkTarget(
   return tarName(relative(at, reached)) || ".";
 }
 
-function sizeOf(bytes: number): string {
+/** A size as people read it, in MiB below a GiB and in GiB from there. */
+export function sizeOf(bytes: number): string {
   return bytes >= BYTES_PER_GIB
     ? `${(bytes / BYTES_PER_GIB).toFixed(SIZE_DIGITS)} GiB`
     : `${(bytes / BYTES_PER_MIB).toFixed(SIZE_DIGITS)} MiB`;
