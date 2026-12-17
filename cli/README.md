@@ -259,18 +259,20 @@ Deployed web · 1m 31s
 Next steps
   ajs cloud status       check where it is
   ajs cloud logs web -f  read the service logs
-https://my-app.antelopejs.io
+https://my-app-3f9a1c2e.antelopejs.io
 ```
 
 The progress and the summary go to stderr; the public URL is the result, on
 stdout, so `URL=$(ajs cloud deploy -q)` captures it.
 
-A new service's address is `<project>-<service>.antelopejs.io`, without
-repeating what the project name already says: a service named `web`, `app` or
-`www` gets `<project>.antelopejs.io`, and `shop` + `shop-admin` gives
-`shop-admin.antelopejs.io`. A pull request preview is
+The platform names a service `deploy` creates: `<project>-<service>`, without
+repeating what the project name already says, then 8 random characters that
+keep other workspaces from guessing the address. A service named `web`, `app`
+or `www` adds nothing, so project `shop` with service `web` gets an address
+such as `shop-3f9a1c2e.antelopejs.io`. `deploy` prints the name the service
+got when it creates it. A pull request preview is
 `pr-<number>--<service address>.antelopejs.io`. Addresses are kept once given,
-and longer ones are shortened to 40 characters with a stable suffix.
+and are 40 characters at most.
 
 `live` is printed when the deployment succeeds, not when its build does: once
 built, the new version stays `rolling out` while the platform applies and
