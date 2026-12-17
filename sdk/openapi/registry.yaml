@@ -1,0 +1,93 @@
+schemas:
+  RegistryUsage:
+    description: |
+      The workspace's image registry: what the images and build caches of its services take,
+      the quota a push may not cross, and what the workspace's plan allows.
+    type: object
+    required: [usedBytes, hardBytes, allowanceBytes]
+    properties:
+      usedBytes:
+        description: Bytes the registry holds.
+        type: integer
+      hardBytes:
+        description: The registry's quota, in bytes. A build whose image would cross it is refused.
+        type: integer
+      allowanceBytes:
+        description: |
+          What the plan allows, in bytes. The quota follows it, and stays at what the registry
+          holds while that is more.
+        type: integer
+  RegistryCleanup:
+    description: What freeing the registry's space deleted.
+    type: object
+    required: [ran, deletedImages, deletedCaches, usedBytesBefore, usedBytesAfter, hardBytes, stopped]
+    properties:
+      ran:
+        description: False when another cleanup of the workspace was running, which this one left to finish.
+        type: boolean
+      deletedImages:
+        description: Images deleted, of failed, cancelled or replaced builds and past the rollback targets.
+        type: integer
+      deletedCaches:
+        description: Build caches deleted, each replaced by a newer build's.
+        type: integer
+      usedBytesBefore:
+        description: Bytes the registry held before, or null when it did not say.
+        type: [integer, "null"]
+      usedBytesAfter:
+        description: Bytes the registry holds after, or null when it did not say.
+        type: [integer, "null"]
+      hardBytes:
+        description: The registry's quota, or null when it did not say.
+        type: [integer, "null"]
+      stopped:
+        description: The services whose cleanup stopped short, and why. The next cleanup goes on.
+        type: array
+        items:
+          type: object
+          required: [serviceId, reason]
+          properties:
+            serviceId: { type: string }
+            reason: { type: string }
+paths:
+  registryStorage:
+    get:
+      operationId: readRegistryStorage
+      description: |
+        The workspace's image registry against its plan. Needs `cloud.usage.read` over every
+        project of the workspace.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: The registry's use, quota and allowance
+          content:
+            application/json:
+              schema: { $ref: '#/schemas/RegistryUsage' }
+        '404':
+          description: '`cloud.errors.registry_storage.not_available`: the API does not offer it yet.'
+          content:
+            application/json:
+              schema: { $ref: './cloud.openapi.yaml#/components/schemas/Error' }
+        default: { $ref: './cloud.openapi.yaml#/components/responses/Error' }
+  registryFreeSpace:
+    post:
+      operationId: freeRegistrySpace
+      description: |
+        Deletes now what the platform deletes on its own once an hour: the images of failed,
+        cancelled and replaced builds, the images older than a service's three rollback
+        targets, and the build caches a newer build replaced. The image a service runs, the
+        one being deployed and the last three it can roll back to always stay. Needs
+        `cloud.usage.read` over every project of the workspace.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: What the cleanup deleted
+          content:
+            application/json:
+              schema: { $ref: '#/schemas/RegistryCleanup' }
+        '404':
+          description: '`cloud.errors.registry_storage.not_available`: the API does not offer it yet.'
+          content:
+            application/json:
+              schema: { $ref: './cloud.openapi.yaml#/components/schemas/Error' }
+        default: { $ref: './cloud.openapi.yaml#/components/responses/Error' }
