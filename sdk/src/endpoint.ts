@@ -1,4 +1,5 @@
 import createClient from "openapi-fetch";
+import { boundedFetch } from "./bounded-response.js";
 import type { components, paths } from "./generated/cloud-api.js";
 import { acceptedOf, dataOf } from "./result.js";
 
@@ -19,7 +20,7 @@ export interface EndpointOptions {
 function endpointClient(options: EndpointOptions = {}) {
   return createClient<paths>({
     baseUrl: options.baseUrl ?? DEFAULT_API_URL,
-    fetch: options.fetch,
+    fetch: boundedFetch(options.fetch ?? fetch),
   });
 }
 

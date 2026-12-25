@@ -1,4 +1,5 @@
 import { InvalidApiResponseError } from "./api-error.js";
+import { boundedResponse } from "./bounded-response.js";
 import { isRecord, isString } from "./guards.js";
 
 /** What the API answers to an accepted source upload. */
@@ -65,7 +66,7 @@ export async function deploySource(
     `/api/cloud/services/${encodeURIComponent(serviceId)}/source-deployments`,
     { method: "POST", body: sourceForm(archive, labelEntries(labels)) },
   );
-  const receipt: unknown = await response.json();
+  const receipt: unknown = await (await boundedResponse(response)).json();
   if (!isDeploymentReceipt(receipt)) throw new InvalidApiResponseError();
   return receipt;
 }

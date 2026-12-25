@@ -1,4 +1,7 @@
-import { CloudApiError } from "@antelopejs/cloud-sdk/errors";
+import {
+  CloudApiError,
+  InvalidApiResponseError,
+} from "@antelopejs/cloud-sdk/errors";
 import {
   type CliProblem,
   CliError as CoreCliError,
@@ -225,8 +228,8 @@ function describeCliError(error: CliError, lang?: string): CliProblem {
 
 /**
  * The problem a person reads for any failure the Cloud CLI explains: its
- * own failures, API refusals and network failures. Undefined for the rest,
- * which the core error boundary describes.
+ * own failures, API refusals, answers it cannot read and network failures.
+ * Undefined for the rest, which the core error boundary describes.
  */
 export function describeFailure(
   cause: unknown,
@@ -234,6 +237,8 @@ export function describeFailure(
 ): CliProblem | undefined {
   if (cause instanceof CloudApiError) return describeApiError(cause, lang);
   if (cause instanceof CliError) return describeCliError(cause, lang);
+  if (cause instanceof InvalidApiResponseError)
+    return problemOf(cause.code, lang);
   if (isFetchFailure(cause)) return describeNetworkError(cause, lang);
   return undefined;
 }
