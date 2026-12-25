@@ -18,6 +18,7 @@ import { isRecord, isString } from "./guards.js";
 import { applyCloudHelp, ENVIRONMENT_TOPIC } from "./help.js";
 import { language } from "./i18n.js";
 import { asInvoked } from "./invocation.js";
+import { registryCommand } from "./registry-command.js";
 import { defaultRuntime } from "./runtime.js";
 import { servicesCommand } from "./services-command.js";
 import type {
@@ -451,6 +452,7 @@ const COMMANDS = [
   linkCommand,
   envCommand,
   servicesCommand,
+  registryCommand,
   statusCommand,
   openCommand,
   logsCommand,

@@ -7,6 +7,7 @@ import type { components, paths } from "./generated/cloud-api.js";
 import { isString } from "./guards.js";
 import { type BuildLogRequest, type LogRequest, logReadOf } from "./logs.js";
 import { MaintenanceWindowsApi } from "./maintenance.js";
+import { RegistryStorageApi } from "./registry.js";
 import {
   acceptedOf,
   dataOf,
@@ -89,6 +90,8 @@ export class CloudApi {
   readonly projectDeployments: ProjectDeploymentsApi;
   /** The weekly slot each managed database takes the platform's updates in. */
   readonly maintenanceWindows: MaintenanceWindowsApi;
+  /** The workspace's image registry against its plan, and the cleanup that frees it. */
+  readonly registryStorage: RegistryStorageApi;
 
   constructor(private readonly options: CloudApiOptions) {
     this.baseUrl = (options.baseUrl ?? DEFAULT_API_URL).replace(/\/+$/, "");
@@ -102,6 +105,7 @@ export class CloudApi {
     this.projectRepository = new ProjectRepositoryApi(this.client);
     this.projectDeployments = new ProjectDeploymentsApi(this.client);
     this.maintenanceWindows = new MaintenanceWindowsApi(this.client);
+    this.registryStorage = new RegistryStorageApi(this.client);
   }
 
   async listProjects() {

@@ -141,6 +141,16 @@ const MESSAGES = {
     dayFriday: "Friday",
     daySaturday: "Saturday",
     daySunday: "Sunday",
+    registryUsed: "Used",
+    registryUsedValue: "{used} of {hard} ({percent}%)",
+    registryAllowance: "Plan allows",
+    registryNearlyFull:
+      "Builds are refused once it is full. Run ajs-cloud registry free to delete the images no deployment uses.",
+    freeingRegistry: "Freeing the image registry",
+    registryFreed:
+      "Freed {freed}: {images} images and {caches} build caches deleted",
+    registryNothingFreed:
+      "Nothing to delete: every image left is running, being deployed or one you can roll back to",
   },
   fr: {
     userCode: "Code :",
@@ -285,6 +295,16 @@ const MESSAGES = {
     dayFriday: "vendredi",
     daySaturday: "samedi",
     daySunday: "dimanche",
+    registryUsed: "Utilisé",
+    registryUsedValue: "{used} sur {hard} ({percent} %)",
+    registryAllowance: "L’offre autorise",
+    registryNearlyFull:
+      "Les builds sont refusés une fois le registre plein. Lancez ajs-cloud registry free pour supprimer les images qu’aucun déploiement n’utilise.",
+    freeingRegistry: "Libération de l’espace du registre d’images",
+    registryFreed:
+      "{freed} libérés : {images} images et {caches} caches de build supprimés",
+    registryNothingFreed:
+      "Rien à supprimer : chaque image restante est en service, en cours de déploiement ou permet un retour arrière",
   },
 } as const;
 

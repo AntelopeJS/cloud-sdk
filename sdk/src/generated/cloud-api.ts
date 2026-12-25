@@ -91,6 +91,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cloud/registry-storage/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The workspace's image registry against its plan. Needs `cloud.usage.read` over every
+         *     project of the workspace.
+         */
+        get: operations["readRegistryStorage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cloud/registry-storage/free-space": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Deletes now what the platform deletes on its own once an hour: the images of failed,
+         *     cancelled and replaced builds, the images older than a service's three rollback
+         *     targets, and the build caches a newer build replaced. The image a service runs, the
+         *     one being deployed and the last three it can roll back to always stay. Needs
+         *     `cloud.usage.read` over every project of the workspace.
+         */
+        post: operations["freeRegistrySpace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cloud/projects/": {
         parameters: {
             query?: never;
@@ -981,6 +1024,41 @@ export interface components {
             };
         };
         /**
+         * @description The workspace's image registry: what the images and build caches of its services take,
+         *     the quota a push may not cross, and what the workspace's plan allows.
+         */
+        RegistryUsage: {
+            /** @description Bytes the registry holds. */
+            usedBytes: number;
+            /** @description The registry's quota, in bytes. A build whose image would cross it is refused. */
+            hardBytes: number;
+            /**
+             * @description What the plan allows, in bytes. The quota follows it, and stays at what the registry
+             *     holds while that is more.
+             */
+            allowanceBytes: number;
+        };
+        /** @description What freeing the registry's space deleted. */
+        RegistryCleanup: {
+            /** @description False when another cleanup of the workspace was running, which this one left to finish. */
+            ran: boolean;
+            /** @description Images deleted, of failed, cancelled or replaced builds and past the rollback targets. */
+            deletedImages: number;
+            /** @description Build caches deleted, each replaced by a newer build's. */
+            deletedCaches: number;
+            /** @description Bytes the registry held before, or null when it did not say. */
+            usedBytesBefore: number | null;
+            /** @description Bytes the registry holds after, or null when it did not say. */
+            usedBytesAfter: number | null;
+            /** @description The registry's quota, or null when it did not say. */
+            hardBytes: number | null;
+            /** @description The services whose cleanup stopped short, and why. The next cleanup goes on. */
+            stopped: {
+                serviceId: string;
+                reason: string;
+            }[];
+        };
+        /**
          * @description Sources build, the new revision is health-checked, then traffic switches to it.
          * @enum {string}
          */
@@ -1621,6 +1699,66 @@ export interface operations {
                     "application/json": {
                         enabled: string[];
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    readRegistryStorage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The registry's use, quota and allowance */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistryUsage"];
+                };
+            };
+            /** @description `cloud.errors.registry_storage.not_available`: the API does not offer it yet. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    freeRegistrySpace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the cleanup deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistryCleanup"];
+                };
+            };
+            /** @description `cloud.errors.registry_storage.not_available`: the API does not offer it yet. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             default: components["responses"]["Error"];

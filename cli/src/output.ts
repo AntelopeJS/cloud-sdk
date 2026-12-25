@@ -4,6 +4,8 @@ import type {
   DeviceToken,
   MaintenanceWindow,
   MaintenanceWindowView,
+  RegistryCleanup,
+  RegistryUsage,
   SseEvent,
   WorkspaceProvisioning,
 } from "@antelopejs/cloud-sdk";
@@ -107,6 +109,8 @@ interface CliRecords {
     window: MaintenanceWindow;
   };
   maintenance_window_reset: { service: string; serviceId: string };
+  registry: RegistryUsage;
+  registry_freed: RegistryCleanup;
 }
 
 /** Writes one versioned JSON Lines record on stdout. */
