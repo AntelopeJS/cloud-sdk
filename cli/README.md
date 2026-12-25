@@ -64,7 +64,7 @@ ajs cloud logs web
 | `deploy [service]` | Deploys the linked services, or creates the project on a first deploy |
 | `link <project>` | Links this folder to an existing project |
 | `env list [service]` | Lists the variables of the services, with their value, `(secret)` or the service a wired one follows, and whether the builds get them |
-| `env set <service> <KEY=value>` | Sets a variable: a secret by default, a visible value with `--plain`, one the builds also get with `--build-time` |
+| `env set <service> <KEY[=value]>` | Sets a variable, its value read from standard input or asked for when only the name is given: a secret by default, a visible value with `--plain`, one the builds also get with `--build-time` |
 | `env unset <service> <KEY>` | Removes a variable |
 | `services maintenance-window show <service>` | Shows the maintenance window of a managed database, its next opening and whether you may change it |
 | `services maintenance-window set <service>` | Chooses the window: `--day`, `--start`, `--hours` and `--zone` |
@@ -202,7 +202,9 @@ deployment reads the change.
 
 ```sh
 ajs cloud env list                                   # every service
-ajs cloud env set api STRIPE_KEY=sk_live_...         # a secret, never read back
+ajs cloud env set api STRIPE_KEY                     # a secret, asked for without being shown
+ajs cloud env set api STRIPE_KEY < stripe-key.txt    # the same, from a file or a pipe
+ajs cloud env set api STRIPE_KEY=sk_test_...         # the value on the command line
 ajs cloud env set api LOG_LEVEL=info --plain         # a visible value
 ajs cloud env unset api LOG_LEVEL
 ```

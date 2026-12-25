@@ -19,7 +19,7 @@ import type {
   MaintenanceSetOptions,
 } from "./types.js";
 import { uploadMessageOf } from "./upload-labels.js";
-import { parseVariableAssignment } from "./variables.js";
+import { assertVariableArgument } from "./variables.js";
 
 const MINUTE_MS = 60_000;
 const PORT_PATTERN = /^\d+$/;
@@ -97,7 +97,7 @@ export function validateDeployArguments(
 }
 
 /**
- * Fails before any request on a service name, or a `KEY=value` with its
+ * Fails before any request on a service name, or a `KEY=value` or `KEY` with its
  * `env set` options, the API would only refuse after the session, the link
  * and the project were read.
  */
@@ -108,7 +108,7 @@ export function validateEnvArguments(
 ): void {
   if (service !== undefined && !isValidServiceName(service))
     throw new CliError("invalid_service_name", service);
-  if (assignment !== undefined) parseVariableAssignment(assignment, options);
+  if (assignment !== undefined) assertVariableArgument(assignment, options);
 }
 
 /**

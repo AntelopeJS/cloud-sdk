@@ -117,6 +117,7 @@ const MESSAGES = {
     revisionCurrent: "current",
     revisionAvailable: "available",
     noRevisions: "No revisions of {service} yet: run ajs-cloud deploy first",
+    promptVariable: "Value of {key} (not shown)",
     settingVariable: "Setting {key} on {service}",
     variableSet: "{key} set on {service}: the next deployment reads it",
     removingVariable: "Removing {key} from {service}",
@@ -258,6 +259,7 @@ const MESSAGES = {
     revisionAvailable: "possible",
     noRevisions:
       "{service} n’a encore aucune révision : lancez d’abord ajs-cloud deploy",
+    promptVariable: "Valeur de {key} (non affichée)",
     settingVariable: "Définition de {key} sur {service}",
     variableSet: "{key} défini sur {service} : le prochain déploiement le lit",
     removingVariable: "Suppression de {key} de {service}",

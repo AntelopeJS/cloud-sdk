@@ -11,6 +11,7 @@ import {
 import { linkedContext } from "./session.js";
 import { withTask } from "./tasks.js";
 import type { EnvSetOptions, GlobalOptions, Runtime } from "./types.js";
+import { fullAssignment } from "./variable-input.js";
 import {
   parseVariableAssignment,
   type VariableRow,
@@ -140,7 +141,8 @@ export async function envList(
 
 /**
  * Sets one variable of a service, then says so; a variable the builds get is
- * followed by the warning that its value is public. The value is checked
+ * followed by the warning that its value is public. The value is read, when
+ * `assignment` is the name alone, and checked
  * before the session is read, so a bad one is a usage error and no request.
  */
 export async function envSet(
@@ -150,7 +152,10 @@ export async function envSet(
   assignment: string,
   setOptions: EnvSetOptions,
 ): Promise<void> {
-  const parsed = parseVariableAssignment(assignment, setOptions);
+  const parsed = parseVariableAssignment(
+    await fullAssignment(runtime, options, assignment),
+    setOptions,
+  );
   const context = await environmentContext(runtime, options);
   const service = serviceByName(context.project, serviceName);
   const values = { key: parsed.key, service: service.name };

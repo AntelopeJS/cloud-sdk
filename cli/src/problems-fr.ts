@@ -106,12 +106,6 @@ export const FR: ProblemTexts = {
       "Un Dockerfile se donne sous la forme <service>=<chemin>, pour un service que --service associe.",
     fixes: ["Passez-le ainsi : --dockerfile app=docker/app.Dockerfile"],
   },
-  invalid_variable_assignment: {
-    title: "Variable invalide « {detail} »",
-    reason:
-      "Une variable se donne sous la forme CLE=valeur, avec une valeur non vide.",
-    fixes: ["Passez-la ainsi : NEXT_PUBLIC_SITE_URL=https://shop.example"],
-  },
   invalid_build_time_name: {
     title: "{detail} ne peut pas être une variable de build",
     reason: REGLE_NOM_BUILD,
