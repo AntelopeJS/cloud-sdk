@@ -179,6 +179,13 @@ with a `.cloudignore`:
 cd frontend && ajs cloud deploy frontend --yes --project my-app --port 3000
 ```
 
+From a folder below the linked one, the link must be yours or the machine
+administrator's, or the whole project must have one owner. Otherwise the CLI
+stops and names the linked folder: run the command from there, or name
+`--project` to deploy the current folder on its own. The CLI does not follow an
+`.antelope` folder or a `cloud.json` that is a symbolic link leading outside
+the project folder.
+
 A symbolic link that stays inside the folder is uploaded as a link; what it
 points to is never read. `deploy` stops before sending anything on a link that
 leads outside the folder and names it: list it in a `.cloudignore`, or replace

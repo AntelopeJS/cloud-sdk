@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
+import { leadsOutside } from "./containment.js";
 import { isRecord, isString } from "./guards.js";
 import { isValidPort, slugify } from "./naming.js";
 
@@ -49,7 +50,10 @@ export interface DetectedApp {
   port: number | null;
 }
 
-async function readText(path: string): Promise<string | null> {
+/** The text of a file of the folder; null without one, or for a link that leaves the folder. */
+async function readText(root: string, name: string): Promise<string | null> {
+  const path = join(root, name);
+  if (await leadsOutside(root, path)) return null;
   try {
     return await readFile(path, "utf8");
   } catch {
@@ -63,7 +67,7 @@ function parsedPort(value: string | undefined): number | null {
 }
 
 async function readManifest(root: string): Promise<PackageManifest | null> {
-  const text = await readText(join(root, PACKAGE_JSON));
+  const text = await readText(root, PACKAGE_JSON);
   if (!text) return null;
   let parsed: unknown;
   try {
@@ -102,7 +106,7 @@ function manifestPort(manifest: PackageManifest): number | null {
  * @param root App folder
  */
 export async function detectPort(root: string): Promise<number | null> {
-  const dockerfile = await readText(join(root, DOCKERFILE));
+  const dockerfile = await readText(root, DOCKERFILE);
   const exposed = parsedPort(dockerfile?.match(EXPOSE_PATTERN)?.[1]);
   if (exposed) return exposed;
   const manifest = await readManifest(root);

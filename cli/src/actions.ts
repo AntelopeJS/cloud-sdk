@@ -11,6 +11,7 @@ import {
   revokeSavedToken,
 } from "./api.js";
 import {
+  assertLinkInside,
   deleteCredentials,
   readCredentials,
   writeCredentials,
@@ -378,6 +379,7 @@ export async function link(
   projectName: string,
   linkOptions: LinkOptions,
 ): Promise<void> {
+  await assertLinkInside(runtime.cwd);
   const credentials = await session(runtime, options);
   const api = cloudApi(credentials);
   const projects = await api.listProjects();

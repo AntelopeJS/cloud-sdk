@@ -12,7 +12,11 @@ import {
   type UploadNotice,
   uploadNotice,
 } from "./archive.js";
-import { locateProjectRoot, readProjectConfig } from "./config.js";
+import {
+  assertLinkInside,
+  locateProjectRoot,
+  readProjectConfig,
+} from "./config.js";
 import { consoleUrl } from "./console-urls.js";
 import { CliError } from "./errors.js";
 import { createFirstDeployment } from "./first-deploy.js";
@@ -393,6 +397,27 @@ async function deployOne(
   return { name: serviceName, url: publicUrl(service) };
 }
 
+/** Codes of a link found that the CLI does not work from. */
+const REFUSED_LINKS = new Set(["project_link_foreign", "project_link_outside"]);
+
+/**
+ * The nearest linked folder. A link the CLI refuses stops the command, unless
+ * `--project` says the folder deploys without it.
+ */
+async function nearestLink(
+  runtime: Runtime,
+  deployOptions: DeployOptions,
+): Promise<string | null> {
+  try {
+    return await locateProjectRoot(runtime.cwd);
+  } catch (error) {
+    const isRefused =
+      error instanceof CliError && REFUSED_LINKS.has(error.code);
+    if (isRefused && deployOptions.project) return null;
+    throw error;
+  }
+}
+
 /**
  * Whether `deploy` works from the nearest link. A folder below it that is
  * none of its services' own, named with `--project`, is deployed on its own
@@ -402,7 +427,7 @@ async function deploysFromLink(
   runtime: Runtime,
   deployOptions: DeployOptions,
 ): Promise<boolean> {
-  const root = await locateProjectRoot(runtime.cwd);
+  const root = await nearestLink(runtime, deployOptions);
   if (root === null) return false;
   const cwd = resolve(runtime.cwd);
   if (!deployOptions.project || root === cwd) return true;
@@ -432,6 +457,7 @@ async function prepare(
     await ensureWorkspaceReady(runtime, options, linked.api);
     return { ...linked, requested };
   }
+  await assertLinkInside(runtime.cwd);
   const api = cloudApi(credentials);
   const prompter = runtime.prompter({
     command: asInvoked("ajs-cloud deploy"),

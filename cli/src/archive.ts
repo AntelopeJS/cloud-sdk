@@ -20,6 +20,7 @@ import { buffer } from "node:stream/consumers";
 import { createGzip } from "node:zlib";
 import ignore, { type Ignore } from "ignore";
 import { pack } from "tar-stream";
+import { isOutside } from "./containment.js";
 import { CliError } from "./errors.js";
 
 const DEFAULT_IGNORES = [".git", "node_modules", ".antelope"];
@@ -83,12 +84,15 @@ interface PackedFile {
 }
 const EVERY_FILE: Pick<Ignore, "ignores"> = { ignores: () => false };
 
+const CLOUDIGNORE = ".cloudignore";
+
+/** @throws CliError `source_link_outside` when `.cloudignore` is a link that leaves the folder. */
 async function ignoreRules(root: string): Promise<string[]> {
   try {
-    return [
-      ...DEFAULT_RULES,
-      ...(await readFile(join(root, ".cloudignore"), "utf8")).split("\n"),
-    ];
+    const path = await realpath(join(root, CLOUDIGNORE));
+    if (isOutside(await realpath(root), path))
+      throw new CliError("source_link_outside", CLOUDIGNORE);
+    return [...DEFAULT_RULES, ...(await readFile(path, "utf8")).split("\n")];
   } catch (error) {
     if (!(error instanceof Error && "code" in error && error.code === "ENOENT"))
       throw error;
@@ -152,11 +156,6 @@ async function containedDockerfile(
     throw new CliError("service_path_outside_project", dockerfile);
   }
   return path;
-}
-
-function isOutside(folder: string, path: string): boolean {
-  const inside = relative(folder, path);
-  return inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside);
 }
 
 /**
