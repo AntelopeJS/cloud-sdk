@@ -55,7 +55,6 @@ interface CliRecords {
   project_created: ApiResult<"createProject">;
   service_created: ApiResult<"createService">;
   service_ceiling: { serviceId: string; ceiling: string };
-  app_name_retry: { appName: string };
   open: { url: string };
   revisions: { service: string; revisions: RevisionRow[] };
   rollback_declined: { service: string; revision: string };

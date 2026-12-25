@@ -1,15 +1,9 @@
-import { createHash, randomBytes } from "node:crypto";
-
 /**
  * Longest DNS label. Project slugs and service names are labels, the same rule
  * the API validates them against.
  */
 const MAX_DNS_LABEL_LENGTH = 63;
-/** Longest application name the API accepts: it is the public subdomain. */
-const MAX_APP_NAME_LENGTH = 40;
 const MIN_PROJECT_SLUG_LENGTH = 2;
-const HASH_SUFFIX_LENGTH = 8;
-const RANDOM_SUFFIX_BYTES = 2;
 const FIRST_SLUG_SUGGESTION = 2;
 const MAX_SLUG_SUGGESTIONS = 50;
 const MIN_PORT = 1;
@@ -78,65 +72,4 @@ export function suggestProjectSlug(
 function withSuffix(base: string, suffix: string): string {
   const room = MAX_DNS_LABEL_LENGTH - suffix.length - 1;
   return `${slugify(base.slice(0, room))}-${suffix}`;
-}
-
-/** Service names that add nothing to the project's own: the default drops them. */
-const GENERIC_SERVICE_NAMES = new Set(["web", "app", "www"]);
-
-/**
- * The part of a service's name the default adds to the project's: nothing
- * for a generic name, and never the words the project already starts with.
- *
- * @param projectSlug Project the service belongs to
- * @param serviceName Service being created
- */
-function serviceSegment(projectSlug: string, serviceName: string): string {
-  if (GENERIC_SERVICE_NAMES.has(serviceName)) return "";
-  const projectWords = projectSlug.split("-");
-  const words = serviceName.split("-");
-  let shared = 0;
-  while (shared < words.length && words[shared] === projectWords[shared]) {
-    shared += 1;
-  }
-  return words.slice(shared).join("-");
-}
-
-/**
- * Public application name of the production service, `<project>-<service>`
- * without a generic service name (`web`, `app`, `www`) and without the words
- * the service repeats from the project, shortened with a stable digest when it
- * exceeds the API's 40 characters — the default the console suggests for the
- * same pair (src/naming/hosts.ts defaultSubdomainSlug).
- *
- * @param projectSlug Project the service belongs to
- * @param serviceName Service being created
- */
-export function defaultAppName(
-  projectSlug: string,
-  serviceName: string,
-): string {
-  const label = [projectSlug, serviceSegment(projectSlug, serviceName)]
-    .filter((part) => part.length > 0)
-    .join("-");
-  if (label.length <= MAX_APP_NAME_LENGTH) return label;
-  const digest = createHash("sha256")
-    .update(label)
-    .digest("hex")
-    .slice(0, HASH_SUFFIX_LENGTH);
-  const prefix = label
-    .slice(0, MAX_APP_NAME_LENGTH - HASH_SUFFIX_LENGTH - 1)
-    .replace(/-+$/, "");
-  return `${prefix}-${digest}`;
-}
-
-/**
- * An alternative application name for when the default is already someone
- * else's public subdomain: application names are unique platform-wide.
- *
- * @param appName Name that was refused
- */
-export function alternativeAppName(appName: string): string {
-  const suffix = randomBytes(RANDOM_SUFFIX_BYTES).toString("hex");
-  const room = MAX_APP_NAME_LENGTH - suffix.length - 1;
-  return `${appName.slice(0, room).replace(/-+$/, "")}-${suffix}`;
 }
