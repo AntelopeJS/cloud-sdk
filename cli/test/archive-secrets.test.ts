@@ -41,6 +41,36 @@ const REGISTRY_FILES: [string, string][] = [
     "# _authToken=fake-token\nfund=false\n",
     "# _authToken=fake-token\nfund=false\n",
   ],
+  [
+    '"//registry.npmjs.org/:_authToken"=fake-token\nfund=false\n',
+    "fund=false\n",
+  ],
+  [
+    "'npmAuthToken': fake-token\nnodeLinker: node-modules\n",
+    "nodeLinker: node-modules\n",
+  ],
+  [
+    'npmScopes: {acme: {npmAuthToken: "fake-token", npmAlwaysAuth: true}}\n',
+    'npmScopes: {acme: {npmAuthToken: "", npmAlwaysAuth: true}}\n',
+  ],
+  [
+    'npmScopes: {acme: {npmAuthToken: "${NPM_TOKEN}"}}\n',
+    'npmScopes: {acme: {npmAuthToken: "${NPM_TOKEN}"}}\n',
+  ],
+  ["'_password' = fake-token\nfund=false\n", "fund=false\n"],
+  [
+    '"npmAuthToken": >-\n  fake-token\nnodeLinker: node-modules\n',
+    "nodeLinker: node-modules\n",
+  ],
+  [
+    "npmScopes: {acme: {\"npmAuthToken\": 'fake-token', npmAlwaysAuth: true}}\n",
+    'npmScopes: {acme: {"npmAuthToken": "", npmAlwaysAuth: true}}\n',
+  ],
+  [
+    'npmRegistries: {\n  "//npm.acme.test": { "npmAlwaysAuth": true, \'npmAuthIdent\': fake-token }\n}\n',
+    'npmRegistries: {\n  "//npm.acme.test": { "npmAlwaysAuth": true, \'npmAuthIdent\': ""}\n}\n',
+  ],
+  ['npmAuthToken: "${NPM_TOKEN}"\n', 'npmAuthToken: "${NPM_TOKEN}"\n'],
 ];
 
 serveMockApi();
@@ -91,44 +121,6 @@ describe("source archive: secrets left out", () => {
     assert.deepEqual((await uploadNotice(root)).envFiles, [".env"]);
   });
 
-  test("packs a registry file without its credential lines, as the platform and the console rewrite it", async () => {
-    const files = Object.fromEntries(
-      REGISTRY_FILES.map(([text], index) => [`p${index}/.npmrc`, text]),
-    );
-    const contents = await archiveContents(
-      await createSourceArchive(await folder(files)),
-    );
-    for (const [index, [text, packed]] of REGISTRY_FILES.entries()) {
-      assert.equal(contents[`p${index}/.npmrc`], packed, JSON.stringify(text));
-    }
-  });
-
-  test("keeps the other settings of a registry file holding a credential, and names it", async () => {
-    const root = await folder({
-      ".npmrc": `legacy-peer-deps=true\n//registry.npmjs.org/:_authToken=${FAKE_TOKEN}\n`,
-      "web/.yarnrc.yml": `nodeLinker: node-modules\nnpmScopes:\n  acme:\n    npmAuthToken: "${FAKE_TOKEN}"\n`,
-      "api/.npmrc": "//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n",
-      "docs/.npmrc": "registry=https://registry.example.test/\n",
-      "old/.npmrc": `_password=${FAKE_TOKEN}\n`,
-      ".cloudignore": "old/\n",
-    });
-    const contents = await archiveContents(await createSourceArchive(root));
-    assert.equal(contents[".npmrc"], "legacy-peer-deps=true\n");
-    assert.equal(
-      contents["web/.yarnrc.yml"],
-      "nodeLinker: node-modules\nnpmScopes:\n  acme:\n",
-    );
-    assert.equal(
-      contents["api/.npmrc"],
-      "//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n",
-    );
-    assert.ok(!Object.values(contents).join("\n").includes(FAKE_TOKEN));
-    assert.deepEqual((await uploadNotice(root)).credentialFiles, [
-      ".npmrc",
-      "web/.yarnrc.yml",
-    ]);
-  });
-
   test("deploy says what it leaves out before uploading, in text and in --json", async () => {
     const current = await fixture();
     current.runtime.cwd = join(current.root, "apps", "api");
@@ -174,6 +166,51 @@ describe("source archive: secrets left out", () => {
     assert.ok(warning);
     assert.ok(warning.includes("!.env.production"));
     assert.ok(warning.includes("env set api KEY=value --build-time"));
+  });
+});
+
+describe("source archive: registry files", () => {
+  test("packs a registry file without its credential lines, as the platform and the console rewrite it", async () => {
+    const files = Object.fromEntries(
+      REGISTRY_FILES.map(([text], index) => [`p${index}/.npmrc`, text]),
+    );
+    const root = await folder(files);
+    const contents = await archiveContents(await createSourceArchive(root));
+    for (const [index, [text, packed]] of REGISTRY_FILES.entries()) {
+      assert.equal(contents[`p${index}/.npmrc`], packed, JSON.stringify(text));
+    }
+    assert.deepEqual(
+      (await uploadNotice(root)).credentialFiles,
+      REGISTRY_FILES.flatMap(([text, packed], index) =>
+        text === packed ? [] : [`p${index}/.npmrc`],
+      ).sort(),
+    );
+  });
+
+  test("keeps the other settings of a registry file holding a credential, and names it", async () => {
+    const root = await folder({
+      ".npmrc": `legacy-peer-deps=true\n//registry.npmjs.org/:_authToken=${FAKE_TOKEN}\n`,
+      "web/.yarnrc.yml": `nodeLinker: node-modules\nnpmScopes:\n  acme:\n    npmAuthToken: "${FAKE_TOKEN}"\n`,
+      "api/.npmrc": "//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n",
+      "docs/.npmrc": "registry=https://registry.example.test/\n",
+      "old/.npmrc": `_password=${FAKE_TOKEN}\n`,
+      ".cloudignore": "old/\n",
+    });
+    const contents = await archiveContents(await createSourceArchive(root));
+    assert.equal(contents[".npmrc"], "legacy-peer-deps=true\n");
+    assert.equal(
+      contents["web/.yarnrc.yml"],
+      "nodeLinker: node-modules\nnpmScopes:\n  acme:\n",
+    );
+    assert.equal(
+      contents["api/.npmrc"],
+      "//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n",
+    );
+    assert.ok(!Object.values(contents).join("\n").includes(FAKE_TOKEN));
+    assert.deepEqual((await uploadNotice(root)).credentialFiles, [
+      ".npmrc",
+      "web/.yarnrc.yml",
+    ]);
   });
 });
 

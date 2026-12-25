@@ -39,7 +39,10 @@ const ENV_FILES = ignore().add(ENV_RULES);
 const REGISTRY_CONFIG_NAMES = new Set([".npmrc", ".yarnrc.yml"]);
 /** A line of `.npmrc` or `.yarnrc.yml` setting a credential, and its value. */
 const CREDENTIAL_SETTING =
-  /^\s*(?:\S*:)?(?:_authToken|_auth|_password|npmAuthToken|npmAuthIdent)\s*[=:]\s*["']?([^"'\s]*)/;
+  /^\s*["']?(?:\S*:)?(?:_authToken|_auth|_password|npmAuthToken|npmAuthIdent)["']?\s*[=:](?!\s*(?:""|'')[\s,}]*$)\s*["']?([^"'\s]*)/;
+/** A credential set inside a YAML mapping written `{ key: value }`, and its value. */
+const INLINE_CREDENTIAL =
+  /([{,][ \t]*["']?(?:_authToken|_auth|_password|npmAuthToken|npmAuthIdent)["']?\s*:\s*)(\$\{[^{}]*\}|"(?:[^"\\]|\\.)*"|'[^']*'|[^\s"'{},][^{},\n]*)/g;
 /** A value npm or Yarn reads from the environment: the file holds no secret. */
 const ENVIRONMENT_REFERENCE = /^\$\{[^}]*\}$/;
 /** Every entry gets the same mtime so the same tree always packs to the same bytes. */
@@ -195,13 +198,21 @@ function sizeOf(bytes: number): string {
 /**
  * A registry file without its credentials: every line setting a token, a
  * password or basic credentials goes, with the lines indented under it, where
- * YAML carries on a value; every other line stays as written. A value read
+ * YAML carries on a value; every other line stays as written. Inside a YAML
+ * mapping written `{ key: value }`, the value alone is emptied. A value read
  * from the environment (`${NPM_TOKEN}`) is no credential.
  *
  * @returns The text to pack; null when the file sets no credential
  */
 function withoutCredentials(text: string): string | null {
-  const lines = text.split("\n");
+  const emptied = text.replace(
+    INLINE_CREDENTIAL,
+    (setting, key: string, value: string) =>
+      ENVIRONMENT_REFERENCE.test(value.replace(/^["']|["']$/g, ""))
+        ? setting
+        : `${key}""`,
+  );
+  const lines = emptied.split("\n");
   let removedIndent = -1;
   const kept = lines.filter((line) => {
     const indent = line.search(/\S/);
@@ -213,7 +224,8 @@ function withoutCredentials(text: string): string | null {
     removedIndent = isCredential ? indent : -1;
     return !isCredential;
   });
-  return kept.length === lines.length ? null : kept.join("\n");
+  const built = kept.join("\n");
+  return built === text ? null : built;
 }
 
 /** Whether a file of the folder is a registry file, by its name. */
