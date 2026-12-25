@@ -19,6 +19,14 @@ export const SOURCE_EN: ProblemTexts = {
       "Or take it back with a ! line at the end of .cloudignore, such as !frontend.Dockerfile",
     ],
   },
+  service_path_left_out: {
+    title: 'The upload leaves out the service folder "{detail}"',
+    reason:
+      "It is, or sits in, a .git, node_modules or .antelope folder, which no upload holds.",
+    fixes: [
+      "Give the folder of the app's source, such as apps/api: ajs-cloud link <project> --service <name>=<path>",
+    ],
+  },
   source_too_many_files: {
     title: "Too many files: the folder holds {detail}",
     reason: "A source holds at most 100,000 files.",

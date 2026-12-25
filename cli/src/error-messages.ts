@@ -56,6 +56,7 @@ const USAGE_CODES = new Set([
   "invalid_maintenance_start",
   "invalid_maintenance_hours",
   "invalid_maintenance_zone",
+  "service_path_left_out",
   "service_path_outside_project",
   "unknown_region",
 ]);

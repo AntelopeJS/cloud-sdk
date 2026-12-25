@@ -1,5 +1,15 @@
 import { lstat, realpath } from "node:fs/promises";
-import { isAbsolute, relative, sep } from "node:path";
+import { isAbsolute, normalize, relative, sep } from "node:path";
+
+/** Folders every upload leaves out, at any depth. */
+export const DEFAULT_IGNORES = [".git", "node_modules", ".antelope"];
+
+/** Whether a relative path is, or goes through, a folder every upload leaves out. */
+export function isInDefaultIgnores(path: string): boolean {
+  return normalize(path)
+    .split(sep)
+    .some((segment) => DEFAULT_IGNORES.includes(segment));
+}
 
 /** Whether a path is neither the folder nor below it, both as they are written. */
 export function isOutside(folder: string, path: string): boolean {

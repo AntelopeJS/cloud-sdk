@@ -12,11 +12,13 @@ import { buffer } from "node:stream/consumers";
 import { createGzip } from "node:zlib";
 import ignore, { type Ignore } from "ignore";
 import { pack } from "tar-stream";
-import { isOutside } from "./containment.js";
+import {
+  DEFAULT_IGNORES,
+  isInDefaultIgnores,
+  isOutside,
+} from "./containment.js";
 import { CliError } from "./errors.js";
 
-const DEFAULT_IGNORES = [".git", "node_modules", ".antelope"];
-const DEFAULT_IGNORE_SET = new Set(DEFAULT_IGNORES);
 /**
  * Gitignore lines read ahead of the folder's `.cloudignore`, which can take a
  * file back with `!`: env files hold secrets, their templates do not. The
@@ -111,7 +113,7 @@ async function filesUnder(
       const path = join(directory, entry.name);
       const name = tarName(relative(root, path));
       if (entry.isDirectory()) {
-        return DEFAULT_IGNORE_SET.has(entry.name)
+        return isInDefaultIgnores(entry.name)
           ? []
           : filesUnder(root, filter, path);
       }
@@ -132,10 +134,7 @@ const DOCKERFILE = "Dockerfile";
 
 /** Whether the upload leaves a path of the folder out, by its rules or its default folders. */
 function isLeftOut(filter: Ignore, name: string): boolean {
-  return (
-    filter.ignores(name) ||
-    name.split("/").some((segment) => DEFAULT_IGNORE_SET.has(segment))
-  );
+  return filter.ignores(name) || isInDefaultIgnores(name);
 }
 
 /**

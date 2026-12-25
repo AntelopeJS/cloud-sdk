@@ -14,6 +14,7 @@ import { createSourceArchive } from "../src/archive.js";
 import { readProjectConfig, writeProjectConfig } from "../src/config.js";
 import { detectApp } from "../src/detect.js";
 import { CliError } from "../src/errors.js";
+import { archiveNames } from "./cli-fixture.js";
 import {
   api,
   run,
@@ -193,6 +194,95 @@ describe("a project link above the folder", () => {
       );
     },
   );
+});
+
+describe("the folder of a service", () => {
+  async function linkedTo(path: string) {
+    const current = await scripted("demo");
+    deployedService();
+    await writeProjectConfig(current.root, {
+      ...CONFIG,
+      services: { web: { path } },
+    });
+    return current;
+  }
+
+  async function folderOf(root: string, path: string): Promise<void> {
+    await mkdir(join(root, path), { recursive: true });
+    await writeFile(join(root, path, "kept.txt"), "kept\n");
+  }
+
+  for (const path of [
+    ".git",
+    "./.git/",
+    ".antelope",
+    "node_modules/app",
+    "apps/web/.git/hooks",
+  ]) {
+    test(`link and deploy refuse ${path}`, async () => {
+      const { root, runtime } = await linkedTo(path);
+      await folderOf(root, path);
+      const error = await refused(run(runtime, ["deploy"]));
+      assert.equal(error.code, "service_path_left_out");
+      assert.equal(error.detail, path);
+      assert.match(told(error), /leaves out the service folder/);
+      assert.match(told(error, "fr"), /laisse de côté le dossier de service/);
+      assert.equal(api.archive, null);
+      const before = await readFile(join(root, LINK), "utf8");
+      const unlinked = await refused(
+        run(runtime, ["link", "demo", "--service", `web=${path}`]),
+      );
+      assert.equal(unlinked.code, "service_path_left_out");
+      assert.equal(await readFile(join(root, LINK), "utf8"), before);
+    });
+  }
+
+  for (const [name, target, path] of [
+    ["to one", ".git", "app"],
+    ["to a folder above one", ".", "app/.git"],
+    ["inside one", "source", "node_modules/app"],
+  ]) {
+    test(`deploy refuses a symbolic link ${name}`, async (t) => {
+      const { root, runtime } = await linkedTo(path);
+      await folderOf(root, target);
+      await folderOf(root, ".git");
+      const link = path.replace("/.git", "");
+      if (!(await linkTo(t, join(root, target), join(root, link), "junction")))
+        return;
+      const error = await refused(run(runtime, ["deploy"]));
+      assert.equal(error.code, "service_path_left_out");
+      assert.equal(api.archive, null);
+    });
+  }
+
+  for (const path of ["apps/web", ".github/site", "node_modules.old/app"]) {
+    test(`${path} deploys, named or reached through a symbolic link`, async (t) => {
+      const { root, runtime } = await linkedTo(path);
+      await folderOf(root, path);
+      await run(runtime, ["deploy"]);
+      assert.ok(api.archive);
+      assert.deepEqual(await archiveNames(api.archive), ["kept.txt"]);
+      api.archive = null;
+      if (!(await linkTo(t, join(root, path), join(root, "app"), "junction")))
+        return;
+      await run(runtime, ["link", "demo", "--service", "web=app"]);
+      await run(runtime, ["deploy"]);
+      assert.ok(api.archive);
+      assert.deepEqual(await archiveNames(api.archive), ["kept.txt"]);
+    });
+  }
+
+  test("a project kept in a node_modules folder deploys", async () => {
+    const { root, runtime } = await linkedTo("web");
+    const inner = join(root, "node_modules", "project");
+    await folderOf(root, "node_modules/project/web");
+    await mkdir(join(inner, ".antelope"));
+    await rename(join(root, LINK), join(inner, LINK));
+    runtime.cwd = inner;
+    await run(runtime, ["deploy"]);
+    assert.ok(api.archive);
+    assert.deepEqual(await archiveNames(api.archive), ["kept.txt"]);
+  });
 });
 
 describe("other files read of the folder", () => {
