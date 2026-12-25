@@ -10,6 +10,15 @@ const ARCHIVE_TOO_LARGE: ProblemText = {
 
 /** A folder over the bounds of an upload, found before or after it is sent. */
 export const SOURCE_EN: ProblemTexts = {
+  dockerfile_left_out: {
+    title: 'The upload leaves out the Dockerfile "{detail}"',
+    reason:
+      "It is a .env file, sits in .git, node_modules or .antelope, or is listed in .cloudignore.",
+    fixes: [
+      "Name another Dockerfile: ajs-cloud link <project> --service <name>=<path> --dockerfile <name>=<path>",
+      "Or take it back with a ! line at the end of .cloudignore, such as !frontend.Dockerfile",
+    ],
+  },
   source_too_many_files: {
     title: "Too many files: the folder holds {detail}",
     reason: "A source holds at most 100,000 files.",

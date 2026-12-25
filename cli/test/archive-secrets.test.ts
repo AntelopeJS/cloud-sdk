@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { createSourceArchive, uploadNotice } from "../src/archive.js";
+import { describeFailure } from "../src/error-messages.js";
+import { CliError } from "../src/errors.js";
 import {
   archiveContents,
   archiveNames,
@@ -172,5 +174,63 @@ describe("source archive: secrets left out", () => {
     assert.ok(warning);
     assert.ok(warning.includes("!.env.production"));
     assert.ok(warning.includes("env set api KEY=value --build-time"));
+  });
+});
+
+describe("source archive: the Dockerfile a service names", () => {
+  test("refuses a service's Dockerfile the upload leaves out, by any path to it, until .cloudignore takes it back", async () => {
+    const root = await folder({
+      ".env": "SECRET=1",
+      ".git/config": "[core]\n",
+      "api/node_modules/x/Dockerfile": "FROM x\n",
+      "docker/api.Dockerfile": "FROM api\n",
+      "web.Dockerfile": "FROM web\n",
+      ".cloudignore": "docker/\n*.Dockerfile\n!web.Dockerfile\n",
+    });
+    const left = [
+      ".env",
+      "./api/../.env",
+      ".git/config",
+      "api/node_modules/x/Dockerfile",
+      "docker/api.Dockerfile",
+    ];
+    for (const path of left) {
+      await assert.rejects(
+        createSourceArchive(root, path),
+        (error) =>
+          error instanceof CliError &&
+          error.code === "dockerfile_left_out" &&
+          describeFailure(error, "en")?.title ===
+            `The upload leaves out the Dockerfile "${path}"`,
+        path,
+      );
+    }
+    const packed = await archiveContents(
+      await createSourceArchive(root, "web.Dockerfile"),
+    );
+    assert.equal(packed.Dockerfile, "FROM web\n");
+  });
+
+  test("refuses a Dockerfile that links to a file the upload leaves out", async (t) => {
+    const root = await folder({ ".env": "SECRET=1" });
+    const isLinked = await symlink(".env", join(root, "Dockerfile.web")).then(
+      () => true,
+      () => false,
+    );
+    if (!isLinked) return t.skip("symbolic links cannot be created here");
+    await assert.rejects(
+      createSourceArchive(root, "Dockerfile.web"),
+      /dockerfile_left_out/,
+    );
+  });
+
+  test("a registry file named as the Dockerfile loses its credentials too", async () => {
+    const root = await folder({
+      ".npmrc": `_authToken=${FAKE_TOKEN}\nfund=false\n`,
+    });
+    const packed = await archiveContents(
+      await createSourceArchive(root, ".npmrc"),
+    );
+    assert.equal(packed.Dockerfile, "fund=false\n");
   });
 });

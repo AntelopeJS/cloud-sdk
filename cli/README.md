@@ -128,7 +128,9 @@ and what the folder's `.cloudignore` lists; a `!` line there takes an env file
 back. An `.npmrc` or `.yarnrc.yml` is sent without the lines that set a
 registry token, its other settings kept: add the registry in the workspace's
 Private npm registries settings instead. `deploy` names the env files and the
-registry files it changed before uploading.
+registry files it changed before uploading. A `--dockerfile` that names a file
+the upload leaves out stops the deploy: a `!` line in `.cloudignore` takes the
+Dockerfile back.
 
 A folder deploys when its root holds a `Dockerfile`, an `antelope.config.*`
 (AntelopeJS project) or a `package.json` (Node app started by its `start`

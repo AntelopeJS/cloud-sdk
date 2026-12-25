@@ -7,15 +7,7 @@ import {
   realpath,
   stat,
 } from "node:fs/promises";
-import {
-  dirname,
-  isAbsolute,
-  join,
-  posix,
-  relative,
-  resolve,
-  sep,
-} from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { buffer } from "node:stream/consumers";
 import { createGzip } from "node:zlib";
 import ignore, { type Ignore } from "ignore";
@@ -135,27 +127,39 @@ function tarName(path: string): string {
 
 const DOCKERFILE = "Dockerfile";
 
+/** Whether the upload leaves a path of the folder out, by its rules or its default folders. */
+function isLeftOut(filter: Ignore, name: string): boolean {
+  return (
+    filter.ignores(name) ||
+    name.split("/").some((segment) => DEFAULT_IGNORE_SET.has(segment))
+  );
+}
+
 /**
- * The Dockerfile a service names, once it is known to be a file of the
- * service folder. `link` checks the path it is given, but `deploy` reads it
- * back from `.antelope/cloud.json`, a committed file anyone who can change
- * the repository can edit: without this check a path such as
- * `../../.ssh/id_ed25519`, or one through a symlinked folder, would pack a
- * file of the deployer's machine into the upload.
+ * The Dockerfile a service names, its links followed, once it is known to be
+ * a file of the service folder that the upload would hold. `link` checks the
+ * path it is given, but `deploy` reads it back from `.antelope/cloud.json`, a
+ * committed file anyone who can change the repository can edit: without this
+ * check a path such as `../../.ssh/id_ed25519`, or one through a symlinked
+ * folder, would pack a file of the deployer's machine into the upload.
  *
- * @throws CliError `service_path_outside_project` when the path leaves the folder.
+ * @throws CliError `service_path_outside_project` when the path leaves the
+ * folder, `dockerfile_left_out` when the upload leaves out the file it names
+ * or the one it links to.
  */
 async function containedDockerfile(
   root: string,
   dockerfile: string,
+  filter: Ignore,
 ): Promise<string> {
   const path = join(root, dockerfile);
   const [folder, target] = await Promise.all([realpath(root), realpath(path)]);
-  const inside = relative(folder, target);
-  if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) {
+  if (isOutside(root, path) || isOutside(folder, target) || target === folder)
     throw new CliError("service_path_outside_project", dockerfile);
-  }
-  return path;
+  const names = [relative(root, path), relative(folder, target)].map(tarName);
+  if (names.some((name) => isLeftOut(filter, name)))
+    throw new CliError("dockerfile_left_out", dockerfile);
+  return target;
 }
 
 /**
@@ -212,15 +216,15 @@ function withoutCredentials(text: string): string | null {
   return kept.length === lines.length ? null : kept.join("\n");
 }
 
-/** Whether a packed file is a registry file, by its name. */
-function isRegistryConfig(name: string): boolean {
-  return REGISTRY_CONFIG_NAMES.has(posix.basename(name));
+/** Whether a file of the folder is a registry file, by its name. */
+function isRegistryConfig(path: string): boolean {
+  return REGISTRY_CONFIG_NAMES.has(basename(path));
 }
 
-/** A kept file's content as packed: a registry file loses its credentials. */
-async function packedContent(name: string, path: string): Promise<Buffer> {
+/** A file's content as packed: a registry file loses its credentials, whatever name it is packed under. */
+async function packedContent(path: string): Promise<Buffer> {
   const content = await readFile(path);
-  if (!isRegistryConfig(name)) return content;
+  if (!isRegistryConfig(path)) return content;
   const kept = withoutCredentials(content.toString("utf8"));
   return kept === null ? content : Buffer.from(kept);
 }
@@ -275,19 +279,20 @@ function assertFolderFits(files: PackedFile[], limits: SourceLimits): void {
  * is packed as the archive's `Dockerfile`, in place of the folder's own. A
  * link that stays inside the folder is packed as a link.
  *
- * @throws CliError `source_link_outside` naming the links that leave the
- * folder, `source_too_many_files` or `source_too_large`, before any file
- * is read; `source_archive_too_large` when the archive is over `limits`.
+ * @throws CliError `dockerfile_left_out` when the upload leaves out that
+ * Dockerfile, `source_link_outside` naming the links that leave the folder,
+ * `source_too_many_files` or `source_too_large`, before any file is read;
+ * `source_archive_too_large` when the archive is over `limits`.
  */
 export async function createSourceArchive(
   root: string,
   dockerfile?: string,
   limits: SourceLimits = SOURCE_LIMITS,
 ): Promise<Buffer> {
-  const suppliedDockerfile = dockerfile
-    ? await containedDockerfile(root, dockerfile)
-    : undefined;
   const filter = ignore().add(await ignoreRules(root));
+  const suppliedDockerfile = dockerfile
+    ? await containedDockerfile(root, dockerfile, filter)
+    : undefined;
   const listed = await filesUnder(root, filter);
   const names = dockerfile
     ? [...new Set([...listed, DOCKERFILE])].sort()
@@ -327,7 +332,7 @@ export async function createSourceArchive(
     if (linkname !== null) {
       archive.entry({ ...header, type: "symlink", linkname });
     } else if (stats.isFile()) {
-      archive.entry(header, await packedContent(name, path));
+      archive.entry(header, await packedContent(path));
     }
   }
   archive.finalize();
