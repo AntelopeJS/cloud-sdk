@@ -343,6 +343,9 @@ and a quiet phase is reported every 30 seconds
   stderr (`{"version":1,"type":"error","error":{"code","message","status"}}`).
   Scripts should match on `type` and `error.code`: codes are stable, messages
   are not. The access token is never printed.
+- **Text the CLI did not write**, such as a log line, a variable or a build
+  step, is shown without colors, terminal codes or line breaks. `--json` keeps
+  it whole: codes a terminal acts on are written as `\u` escapes.
 
 `deploy --json` emits `deploy_started`, one `deploy_event` per progress event
 from the API, then `deploy_succeeded` with `services`, `urls` and

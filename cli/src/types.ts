@@ -113,7 +113,7 @@ export interface Runtime {
    */
   ui: Ui;
   /** Progress of long work, drawn above everything else on a terminal. */
-  tasks: TaskList;
+  tasks: Pick<TaskList, "start" | "run">;
   /**
    * Whether a person can answer a prompt and look at a browser: stdin and
    * stderr are terminals and the run is not in CI.

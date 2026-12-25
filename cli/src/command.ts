@@ -18,6 +18,7 @@ import { isRecord, isString } from "./guards.js";
 import { applyCloudHelp, ENVIRONMENT_TOPIC } from "./help.js";
 import { language } from "./i18n.js";
 import { asInvoked } from "./invocation.js";
+import { printableRuntime } from "./printable.js";
 import { defaultRuntime } from "./runtime.js";
 import { servicesCommand } from "./services-command.js";
 import type {
@@ -513,7 +514,8 @@ export function createCloudCommand(
     .addHelpText("after", (context) =>
       describeHelpFooter(helpTextWidth(context)),
     );
-  for (const command of COMMANDS) cloud.addCommand(command(runtime));
+  const shown = printableRuntime(runtime);
+  for (const command of COMMANDS) cloud.addCommand(command(shown));
   applyCloudHelp(cloud);
   return cloud;
 }

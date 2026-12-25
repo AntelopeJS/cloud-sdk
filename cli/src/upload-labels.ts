@@ -1,6 +1,7 @@
 import { basename } from "node:path";
 import type { CloudApi } from "@antelopejs/cloud-sdk";
 import { CliError } from "./errors.js";
+import { isPrintable } from "./printable.js";
 
 /** The API flag under which uploads keep their folder name and message. */
 const UPLOAD_HISTORY = "builds.upload-history";
@@ -8,14 +9,9 @@ const UPLOAD_HISTORY = "builds.upload-history";
 const MAX_UPLOAD_MESSAGE_LENGTH = 200;
 /** Characters of a folder name: no file system allows a longer one. */
 const MAX_FOLDER_NAME_LENGTH = 255;
-/**
- * Control characters, line breaks included, and the bidirectional controls
- * that can make a line read otherwise than it is.
- */
-const UNPRINTABLE = /[\p{Cc}\u202A-\u202E\u2066-\u2069]/u;
 
 function isShowable(value: string, maxLength: number): boolean {
-  return value.length <= maxLength && !UNPRINTABLE.test(value);
+  return value.length <= maxLength && isPrintable(value);
 }
 
 /**
