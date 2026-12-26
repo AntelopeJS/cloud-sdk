@@ -141,25 +141,29 @@ describe("a service built from a repository", () => {
     });
   });
 
-  test("an upload service is still created as before", async () => {
+  test("an upload service without an application name leaves it to the server and answers the one it got", async () => {
+    const created = {
+      serviceId: "svc-1",
+      name: "web",
+      appName: "shop-3f9a1c2e",
+    };
     const { sent, send } = recorder(
       () =>
-        new Response(
-          JSON.stringify({ serviceId: "svc-1", name: "web", appName: "web" }),
-          { status: 200, headers: { "content-type": "application/json" } },
-        ),
+        new Response(JSON.stringify(created), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
     );
     const api = new CloudApi({ token: "t", fetch: send });
 
-    await api.createService("prj/1", "env/2", {
+    const answer = await api.createService("prj/1", "env/2", {
       name: "web",
-      appName: "web",
       source: { type: "upload" },
     });
 
+    assert.deepEqual(answer, created);
     assert.deepEqual(JSON.parse(sent[0]?.body ?? ""), {
       name: "web",
-      appName: "web",
       source: { type: "upload" },
     });
   });

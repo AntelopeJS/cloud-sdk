@@ -9,6 +9,7 @@ import { CliError } from "../src/errors.js";
 import {
   EXISTING_SERVICES_PATH,
   PROJECTS_PATH,
+  SERVER_APP_NAME,
   SERVICES_PATH,
   api,
   posted,
@@ -32,7 +33,6 @@ describe("first deploy from an unlinked folder", () => {
     assert.deepEqual(posted(SERVICES_PATH), [
       {
         name: "web",
-        appName: "fresh-app",
         source: { type: "upload" },
         port: 8080,
         isPublic: true,
@@ -84,7 +84,6 @@ describe("first deploy from an unlinked folder", () => {
     assert.deepEqual(posted(SERVICES_PATH), [
       {
         name: "api",
-        appName: "fresh-api",
         source: { type: "upload" },
         port: 9000,
         isPublic: true,
@@ -219,7 +218,6 @@ describe("first deploy to what already exists", () => {
     assert.deepEqual(posted(EXISTING_SERVICES_PATH), [
       {
         name: "frontend",
-        appName: "demo-frontend",
         source: { type: "upload" },
         port: 3000,
         isPublic: true,
@@ -296,16 +294,23 @@ describe("first deploy refusals and retries", () => {
     await assert.rejects(readProjectConfig(current.root));
   });
 
-  test("retries a public name another application holds", async () => {
-    api.serviceReplies.push({
-      status: 409,
-      body: "cloud.errors.services.app_name_taken",
-    });
+  test("prints the application name the API derived", async () => {
     const current = await scripted("fresh");
     await run(current.runtime, ["--yes", "deploy"]);
-    const names = posted(SERVICES_PATH).map((body) => textAt(body, "appName"));
-    assert.equal(names[0], "fresh");
-    assert.match(names[1] ?? "", /^fresh-[0-9a-f]{4}$/);
+    assert.ok(
+      current.output.some((line) =>
+        line.endsWith(`Created: web (${SERVER_APP_NAME})`),
+      ),
+    );
+  });
+
+  test("reports the application name the API derived in JSON", async () => {
+    const current = await scripted("fresh");
+    await run(current.runtime, ["--json", "--yes", "deploy"]);
+    const created = current.output
+      .map(parseJson)
+      .find((line) => jsonAt(line, "type") === "service_created");
+    assert.equal(textAt(created ?? null, "data", "appName"), SERVER_APP_NAME);
   });
 
   test("refuses a folder the API cannot build before any request", async () => {
