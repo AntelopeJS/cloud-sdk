@@ -75,6 +75,25 @@ function isBuildArgumentValue(value: string): boolean {
   );
 }
 
+/** Refuses the name of a variable `env set` could not set, whatever its value. */
+function assertVariableName(name: string, options: EnvSetOptions): void {
+  if (name === "") throw new CliError("invalid_variable_assignment", name);
+  if (options.buildTime === true && !isBuildArgumentName(name))
+    throw new CliError("invalid_build_time_name", name);
+}
+
+/**
+ * Refuses the variable argument of `env set` as far as it goes: a `KEY=value`
+ * whole, a name alone before its value is read.
+ */
+export function assertVariableArgument(
+  text: string,
+  options: EnvSetOptions,
+): void {
+  if (text.includes("=")) parseVariableAssignment(text, options);
+  else assertVariableName(text, options);
+}
+
 /**
  * A `KEY=value` argument split at its first `=`, so the value may hold one;
  * neither part may be empty. With `--build-time`, the name and the value are
@@ -96,14 +115,9 @@ export function parseVariableAssignment(
   }
   const key = text.slice(0, separator);
   const value = text.slice(separator + 1);
-  if (options.buildTime === true) {
-    if (!isBuildArgumentName(key)) {
-      throw new CliError("invalid_build_time_name", key);
-    }
-    if (!isBuildArgumentValue(value)) {
-      throw new CliError("invalid_build_time_value", key);
-    }
-  }
+  assertVariableName(key, options);
+  if (options.buildTime === true && !isBuildArgumentValue(value))
+    throw new CliError("invalid_build_time_value", key);
   return { key, value };
 }
 

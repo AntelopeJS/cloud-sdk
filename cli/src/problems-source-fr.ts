@@ -10,6 +10,23 @@ const ARCHIVE_TOO_LARGE: ProblemText = {
 
 /** Un dossier qui dépasse les bornes d’un envoi, avant ou après l’envoi. */
 export const SOURCE_FR: ProblemTexts = {
+  dockerfile_left_out: {
+    title: "L’envoi laisse de côté le Dockerfile « {detail} »",
+    reason:
+      "C’est un fichier .env, il se trouve dans .git, node_modules ou .antelope, ou le .cloudignore le liste.",
+    fixes: [
+      "Indiquez un autre Dockerfile : ajs-cloud link <projet> --service <nom>=<chemin> --dockerfile <nom>=<chemin>",
+      "Ou reprenez-le avec une ligne ! à la fin du .cloudignore, comme !frontend.Dockerfile",
+    ],
+  },
+  service_path_left_out: {
+    title: "L’envoi laisse de côté le dossier de service « {detail} »",
+    reason:
+      "C’est un dossier .git, node_modules ou .antelope, ou il se trouve dans l’un d’eux : aucun envoi ne les contient.",
+    fixes: [
+      "Indiquez le dossier des sources de l’app, comme apps/api : ajs-cloud link <projet> --service <nom>=<chemin>",
+    ],
+  },
   source_too_many_files: {
     title: "Trop de fichiers : le dossier en contient {detail}",
     reason: "Une source contient au plus 100 000 fichiers.",

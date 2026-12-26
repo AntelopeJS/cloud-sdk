@@ -64,7 +64,7 @@ ajs cloud logs web
 | `deploy [service]` | Deploys the linked services, or creates the project on a first deploy |
 | `link <project>` | Links this folder to an existing project |
 | `env list [service]` | Lists the variables of the services, with their value, `(secret)` or the service a wired one follows, and whether the builds get them |
-| `env set <service> <KEY=value>` | Sets a variable: a secret by default, a visible value with `--plain`, one the builds also get with `--build-time` |
+| `env set <service> <KEY[=value]>` | Sets a variable, its value read from standard input or asked for when only the name is given: a secret by default, a visible value with `--plain`, one the builds also get with `--build-time` |
 | `env unset <service> <KEY>` | Removes a variable |
 | `services maintenance-window show <service>` | Shows the maintenance window of a managed database, its next opening and whether you may change it |
 | `services maintenance-window set <service>` | Chooses the window: `--day`, `--start`, `--hours` and `--zone` |
@@ -128,7 +128,9 @@ and what the folder's `.cloudignore` lists; a `!` line there takes an env file
 back. An `.npmrc` or `.yarnrc.yml` is sent without the lines that set a
 registry token, its other settings kept: add the registry in the workspace's
 Private npm registries settings instead. `deploy` names the env files and the
-registry files it changed before uploading.
+registry files it changed before uploading. A `--dockerfile` that names a file
+the upload leaves out stops the deploy: a `!` line in `.cloudignore` takes the
+Dockerfile back.
 
 A folder deploys when its root holds a `Dockerfile`, an `antelope.config.*`
 (AntelopeJS project) or a `package.json` (Node app started by its `start`
@@ -179,6 +181,13 @@ with a `.cloudignore`:
 cd frontend && ajs cloud deploy frontend --yes --project my-app --port 3000
 ```
 
+From a folder below the linked one, the link must be yours or the machine
+administrator's, or the whole project must have one owner. Otherwise the CLI
+stops and names the linked folder: run the command from there, or name
+`--project` to deploy the current folder on its own. The CLI does not follow an
+`.antelope` folder or a `cloud.json` that is a symbolic link leading outside
+the project folder.
+
 A symbolic link that stays inside the folder is uploaded as a link; what it
 points to is never read. `deploy` stops before sending anything on a link that
 leads outside the folder and names it: list it in a `.cloudignore`, or replace
@@ -193,7 +202,9 @@ deployment reads the change.
 
 ```sh
 ajs cloud env list                                   # every service
-ajs cloud env set api STRIPE_KEY=sk_live_...         # a secret, never read back
+ajs cloud env set api STRIPE_KEY                     # a secret, asked for without being shown
+ajs cloud env set api STRIPE_KEY < stripe-key.txt    # the same, from a file or a pipe
+ajs cloud env set api STRIPE_KEY=sk_test_...         # the value on the command line
 ajs cloud env set api LOG_LEVEL=info --plain         # a visible value
 ajs cloud env unset api LOG_LEVEL
 ```
@@ -332,6 +343,9 @@ and a quiet phase is reported every 30 seconds
   stderr (`{"version":1,"type":"error","error":{"code","message","status"}}`).
   Scripts should match on `type` and `error.code`: codes are stable, messages
   are not. The access token is never printed.
+- **Text the CLI did not write**, such as a log line, a variable or a build
+  step, is shown without colors, terminal codes or line breaks. `--json` keeps
+  it whole: codes a terminal acts on are written as `\u` escapes.
 
 `deploy --json` emits `deploy_started`, one `deploy_event` per progress event
 from the API, then `deploy_succeeded` with `services`, `urls` and

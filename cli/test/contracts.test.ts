@@ -10,7 +10,11 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
-import { CloudApiError, parseSse } from "@antelopejs/cloud-sdk";
+import {
+  CloudApiError,
+  InvalidApiResponseError,
+  parseSse,
+} from "@antelopejs/cloud-sdk";
 import { Command } from "commander";
 import { cloudApi } from "../src/api.js";
 import { createSourceArchive } from "../src/archive.js";
@@ -397,6 +401,18 @@ describe("contracts: SSE, binary errors and messages", () => {
     assert.equal(jsonAt(error, "error", "code"), "cloud.errors.services.limit");
     assert.match(textAt(error, "error", "message"), /quota/i);
     assert.equal(jsonAt(error, "error", "status"), 429);
+  });
+
+  test("tells an answer it cannot read in both languages", () => {
+    const answer = new InvalidApiResponseError();
+    assert.equal(
+      describeFailure(answer, "en")?.title,
+      "The API sent an answer the CLI cannot read",
+    );
+    assert.equal(
+      describeFailure(answer, "fr")?.title,
+      "L’API a envoyé une réponse illisible pour le CLI",
+    );
   });
 
   test("renders quota, permission and plan failures in both languages", () => {

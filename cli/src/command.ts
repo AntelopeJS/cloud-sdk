@@ -18,6 +18,7 @@ import { isRecord, isString } from "./guards.js";
 import { applyCloudHelp, ENVIRONMENT_TOPIC } from "./help.js";
 import { language } from "./i18n.js";
 import { asInvoked } from "./invocation.js";
+import { printableRuntime } from "./printable.js";
 import { defaultRuntime } from "./runtime.js";
 import { servicesCommand } from "./services-command.js";
 import type {
@@ -260,10 +261,10 @@ function envListCommand(runtime: Runtime): Command {
 function envSetCommand(runtime: Runtime): Command {
   return new Command("set")
     .argument("<service>", "Service the variable is set on")
-    .argument("<KEY=value>", "The variable and its value")
+    .argument("<KEY[=value]>", "The variable and its value")
     .summary("Set a variable")
     .description(
-      "Set a variable of a service: created as a secret unless --plain is given, kept as it is when the service already holds it. The next deployment reads it. With --build-time, a visible value also reaches the service's builds as a Docker build argument, for a value the framework bakes into the bundle (NEXT_PUBLIC_*, VITE_*): that value is public, written into the image where anyone who can pull it reads it.",
+      "Set a variable of a service: created as a secret unless --plain is given, kept as it is when the service already holds it. With the name alone, the value is read from standard input, as in `STRIPE_KEY < stripe-key.txt`, or asked for at a terminal without being shown: it stays out of the shell history and the process list. The next deployment reads it. With --build-time, a visible value also reaches the service's builds as a Docker build argument, for a value the framework bakes into the bundle (NEXT_PUBLIC_*, VITE_*): that value is public, written into the image where anyone who can pull it reads it.",
     )
     .option(
       "--plain",
@@ -320,8 +321,8 @@ function envCommand(runtime: Runtime): Command {
       command: "ajs-cloud env list",
     },
     {
-      description: "Set a secret, never read back",
-      command: "ajs-cloud env set api STRIPE_KEY=sk_live_...",
+      description: "Set a secret, asked for without being shown",
+      command: "ajs-cloud env set api STRIPE_KEY",
     },
     {
       description: "Set a visible value",
@@ -513,7 +514,8 @@ export function createCloudCommand(
     .addHelpText("after", (context) =>
       describeHelpFooter(helpTextWidth(context)),
     );
-  for (const command of COMMANDS) cloud.addCommand(command(runtime));
+  const shown = printableRuntime(runtime);
+  for (const command of COMMANDS) cloud.addCommand(command(shown));
   applyCloudHelp(cloud);
   return cloud;
 }

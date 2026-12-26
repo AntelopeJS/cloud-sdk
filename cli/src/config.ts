@@ -1,5 +1,14 @@
-import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  lstat,
+  mkdir,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { leadsOutside } from "./containment.js";
 import { CliError } from "./errors.js";
 import { isRecord, isString } from "./guards.js";
 import type { Credentials, ProjectConfig, ServicePath } from "./types.js";
@@ -81,19 +90,72 @@ export async function deleteCredentials(configHome: string): Promise<boolean> {
   return true;
 }
 
-/** Closest folder holding a project link, or null when none does. */
-export async function locateProjectRoot(start: string): Promise<string | null> {
-  let current = resolve(start);
-  while (true) {
-    try {
-      await readFile(join(current, PROJECT_CONFIG_PATH));
-      return current;
-    } catch {
-      const parent = dirname(current);
-      if (parent === current) return null;
-      current = parent;
-    }
+/**
+ * Refuses a folder whose project link, or the `.antelope` folder holding it,
+ * is a link that leads out of the folder.
+ *
+ * @throws CliError `project_link_outside` naming the link
+ */
+export async function assertLinkInside(root: string): Promise<void> {
+  for (const path of [dirname(PROJECT_CONFIG_PATH), PROJECT_CONFIG_PATH]) {
+    if (await leadsOutside(root, join(root, path)))
+      throw new CliError("project_link_outside", join(root, path));
   }
+}
+
+async function holdsProjectLink(folder: string): Promise<boolean> {
+  try {
+    await lstat(join(folder, PROJECT_CONFIG_PATH));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const ROOT_USER = 0;
+
+/**
+ * Whether the link of `root`, a folder above `start`, belongs to whoever runs
+ * the command: it was written by them or by the machine's administrator, or
+ * the linked folder, its link and `start` all have one owner, as in a
+ * container that runs as another user than the one who checked the project
+ * out. Windows gives files no such owner, so every link belongs there.
+ */
+async function isOwnLink(root: string, start: string): Promise<boolean> {
+  const user = process.getuid?.();
+  if (user === undefined) return true;
+  const config = join(root, PROJECT_CONFIG_PATH);
+  const [folder, from, ...link] = await Promise.all([
+    stat(root),
+    stat(start),
+    lstat(dirname(config)),
+    lstat(config),
+    stat(config),
+  ]);
+  const owners = new Set([user, ROOT_USER]);
+  if (folder.uid === from.uid) owners.add(folder.uid);
+  return link.every((entry) => owners.has(entry.uid));
+}
+
+/**
+ * Closest folder holding a project link, or null when none does.
+ *
+ * @throws CliError `project_link_outside` when that link leads out of its
+ * folder, `project_link_foreign` when it is above `start` and someone else
+ * placed it.
+ */
+export async function locateProjectRoot(start: string): Promise<string | null> {
+  const from = resolve(start);
+  let current = from;
+  while (!(await holdsProjectLink(current))) {
+    const parent = dirname(current);
+    if (parent === current) return null;
+    current = parent;
+  }
+  await assertLinkInside(current);
+  if (current !== from && !(await isOwnLink(current, from)))
+    throw new CliError("project_link_foreign", current);
+  return current;
 }
 
 export async function findProjectRoot(start: string): Promise<string> {
@@ -114,6 +176,7 @@ export async function writeProjectConfig(
   root: string,
   config: ProjectConfig,
 ): Promise<void> {
+  await assertLinkInside(root);
   const path = join(root, PROJECT_CONFIG_PATH);
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, `${JSON.stringify(config, null, 2)}\n`);

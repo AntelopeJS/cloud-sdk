@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { PassThrough } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { describe, test } from "node:test";
 import { CloudApiError } from "@antelopejs/cloud-sdk";
 import { describeApiError, describeFailure } from "../src/error-messages.js";
 import { CliError } from "../src/errors.js";
+import { hiddenAnswer } from "../src/variable-input.js";
 import { parseVariableAssignment, variableWriteOf } from "../src/variables.js";
 import { type JsonValue, jsonAt, parseJson } from "./json.js";
 import {
@@ -14,6 +16,7 @@ import {
   routes,
   run,
   serveMockApi,
+  startBinary,
   types,
 } from "./ux-fixture.js";
 
@@ -174,6 +177,66 @@ describe("env set", () => {
       jsonAt(parseJson(current.output[0] ?? ""), "data", "buildTime"),
       true,
     );
+  });
+});
+
+describe("env set: a value given aside from the command line", () => {
+  test("reads it from standard input, less one final line break", async () => {
+    const values = [
+      ["secret\n", "secret"],
+      ["secret\r\n", "secret"],
+      ["first=1\nsecond\n\n", "first=1\nsecond\n"],
+      ["é", "é"],
+    ];
+    for (const [given, sent] of values) {
+      const current = await fixture();
+      const bodies: string[] = [];
+      recordedWrite(bodies);
+      const { child, exit } = startBinary(
+        ["env", "set", "web", "NEXT_PUBLIC_SITE_URL"],
+        current.root,
+        current.runtime.configHome,
+      );
+      child.stdin?.end(given);
+      assert.equal(await exit, 0);
+      assert.deepEqual(bodies.map(parseJson), [{ value: sent }]);
+    }
+  });
+
+  test("stops before any request when no value comes, or the name is refused", async () => {
+    const current = await fixture();
+    const refusals: [string[], RegExp][] = [
+      [["API_KEY"], /No value for API_KEY/],
+      [
+        ["NODE_ENV", "--build-time"],
+        /NODE_ENV cannot be a build-time variable/,
+      ],
+      [[""], /Invalid variable ""/],
+    ];
+    for (const [args, told] of refusals) {
+      const binary = startBinary(
+        ["env", "set", "web", ...args],
+        current.root,
+        current.runtime.configHome,
+      );
+      binary.child.stdin?.end("\n");
+      assert.equal(await binary.exit, 2);
+      assert.match(binary.stderr(), told);
+    }
+    assert.deepEqual(requests, []);
+  });
+
+  test("asks for it at a terminal without showing it, and Ctrl+C gives none", async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const answer = hiddenAnswer("Value of API_KEY", input, output);
+    input.write("wrong\u0015sk_live_1é\u007f\u001b[A3\r");
+    assert.equal(await answer, "sk_live_13");
+    assert.equal(String(output.read()), "Value of API_KEY: \n");
+    const cancelled = hiddenAnswer("Value of API_KEY", input, output);
+    input.write("sk_live\u0003");
+    await assert.rejects(cancelled, { name: "CancelledError" });
+    assert.equal(String(output.read()), "Value of API_KEY: \n");
   });
 });
 

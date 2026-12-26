@@ -1,6 +1,7 @@
 import { realpath } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
 import type { components } from "@antelopejs/cloud-sdk";
+import { isInDefaultIgnores } from "./containment.js";
 import { CliError } from "./errors.js";
 import type { ProjectConfig, ServiceLayout, ServicePath } from "./types.js";
 
@@ -118,6 +119,8 @@ export function parseServicePaths(
     values.map((value) => {
       const [name, path] = splitAssignment(value, "invalid_service_path");
       assertInside(path);
+      if (isInDefaultIgnores(relative(".", path)))
+        throw new CliError("service_path_left_out", path);
       return [name, { path }];
     }),
   );
@@ -236,15 +239,25 @@ export function parseServiceLayouts(
   return layouts;
 }
 
+/**
+ * The real folder of a service, its links followed.
+ *
+ * @throws CliError `service_path_outside_project` when it is outside the
+ * project, `service_path_left_out` when its path, as written or with its
+ * links followed, goes through a folder every upload leaves out.
+ */
 export async function resolveServiceRoot(
   projectRoot: string,
   servicePath: string,
 ): Promise<string> {
   const root = await realpath(projectRoot);
-  const serviceRoot = await realpath(resolve(root, servicePath));
+  const written = resolve(root, servicePath);
+  const serviceRoot = await realpath(written);
   const path = relative(root, serviceRoot);
   if (path.startsWith("..") || isAbsolute(path)) {
     throw new CliError("service_path_outside_project", servicePath);
   }
+  if ([relative(root, written), path].some(isInDefaultIgnores))
+    throw new CliError("service_path_left_out", servicePath);
   return serviceRoot;
 }

@@ -1,5 +1,6 @@
 import createClient from "openapi-fetch";
 import { InvalidApiResponseError } from "./api-error.js";
+import { boundedFetch, boundedResponse } from "./bounded-response.js";
 import { ProjectDeploymentsApi } from "./deployments.js";
 import { DEFAULT_API_URL, type EndpointOptions } from "./endpoint.js";
 import { EnvironmentsApi, ProjectRepositoryApi } from "./environments.js";
@@ -96,7 +97,7 @@ export class CloudApi {
     this.client = createClient<paths>({
       baseUrl: this.baseUrl,
       headers: { Authorization: `Bearer ${options.token}` },
-      fetch: options.fetch,
+      fetch: boundedFetch(this.send),
     });
     this.environments = new EnvironmentsApi(this.client);
     this.projectRepository = new ProjectRepositoryApi(this.client);
@@ -539,7 +540,7 @@ export class CloudApi {
       headers,
     });
     if (response.ok) return response;
-    const text = await response.text();
+    const text = await (await boundedResponse(response)).text();
     throw refusal(response, errorBodyOf(text), text);
   }
 

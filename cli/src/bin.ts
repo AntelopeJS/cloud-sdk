@@ -20,6 +20,7 @@ import {
 import { isNumber, isRecord, isString } from "./guards.js";
 import { ENVIRONMENT_TOPIC, formatEnvironmentHelp } from "./help.js";
 import { commandName } from "./invocation.js";
+import { printableJson, printableUi } from "./printable.js";
 import type { GlobalOptions } from "./types.js";
 
 interface JsonError {
@@ -154,9 +155,12 @@ function reportJsonFailure(cause: unknown): void {
     message: problemSentence(problem),
     status: errorStatus(cause),
   };
-  process.stderr.write(
-    `${JSON.stringify({ version: OUTPUT_VERSION, type: "error", error: value })}\n`,
-  );
+  const line = JSON.stringify({
+    version: OUTPUT_VERSION,
+    type: "error",
+    error: value,
+  });
+  process.stderr.write(`${printableJson(line)}\n`);
   process.exitCode = isUsageError(cause)
     ? USAGE_EXIT_CODE
     : (exitingOf(cause).exitCode ?? problem.exitCode ?? FAILURE_EXIT_CODE);
@@ -210,6 +214,7 @@ async function main(): Promise<void> {
 }
 
 await runWithErrorBoundary(main, {
+  ui: printableUi(getProcessUi()),
   verbose: isVerboseRun(),
   translate: (error) => describeFailure(error, language()),
 });

@@ -10,6 +10,7 @@ import type {
 import type { MessageLevel, MessageOptions } from "@antelopejs/core/cli";
 import type { LogData } from "./logs.js";
 import type { DeployPlan } from "./plan.js";
+import { printableJson } from "./printable.js";
 import type { RevisionRow } from "./revisions.js";
 import type { ServiceStatus } from "./status.js";
 import type {
@@ -115,7 +116,9 @@ export function record<Type extends keyof CliRecords>(
   type: Type,
   data: CliRecords[Type],
 ): void {
-  runtime.ui.value(JSON.stringify({ version: OUTPUT_VERSION, type, data }));
+  runtime.ui.value(
+    printableJson(JSON.stringify({ version: OUTPUT_VERSION, type, data })),
+  );
 }
 
 /**

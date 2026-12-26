@@ -104,11 +104,6 @@ export const EN: ProblemTexts = {
       "A Dockerfile is given as <service>=<path>, for a service --service maps.",
     fixes: ["Pass it as --dockerfile app=docker/app.Dockerfile"],
   },
-  invalid_variable_assignment: {
-    title: 'Invalid variable "{detail}"',
-    reason: "A variable is given as KEY=value, with a value that is not empty.",
-    fixes: ["Pass it as NEXT_PUBLIC_SITE_URL=https://shop.example"],
-  },
   invalid_build_time_name: {
     title: "{detail} cannot be a build-time variable",
     reason: BUILD_TIME_NAME_RULE,

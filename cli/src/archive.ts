@@ -7,23 +7,18 @@ import {
   realpath,
   stat,
 } from "node:fs/promises";
-import {
-  dirname,
-  isAbsolute,
-  join,
-  posix,
-  relative,
-  resolve,
-  sep,
-} from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { buffer } from "node:stream/consumers";
 import { createGzip } from "node:zlib";
 import ignore, { type Ignore } from "ignore";
 import { pack } from "tar-stream";
+import {
+  DEFAULT_IGNORES,
+  isInDefaultIgnores,
+  isOutside,
+} from "./containment.js";
 import { CliError } from "./errors.js";
 
-const DEFAULT_IGNORES = [".git", "node_modules", ".antelope"];
-const DEFAULT_IGNORE_SET = new Set(DEFAULT_IGNORES);
 /**
  * Gitignore lines read ahead of the folder's `.cloudignore`, which can take a
  * file back with `!`: env files hold secrets, their templates do not. The
@@ -46,7 +41,10 @@ const ENV_FILES = ignore().add(ENV_RULES);
 const REGISTRY_CONFIG_NAMES = new Set([".npmrc", ".yarnrc.yml"]);
 /** A line of `.npmrc` or `.yarnrc.yml` setting a credential, and its value. */
 const CREDENTIAL_SETTING =
-  /^\s*(?:\S*:)?(?:_authToken|_auth|_password|npmAuthToken|npmAuthIdent)\s*[=:]\s*["']?([^"'\s]*)/;
+  /^\s*["']?(?:\S*:)?(?:_authToken|_auth|_password|npmAuthToken|npmAuthIdent)["']?\s*[=:](?!\s*(?:""|'')[\s,}]*$)\s*["']?([^"'\s]*)/;
+/** A credential set inside a YAML mapping written `{ key: value }`, and its value. */
+const INLINE_CREDENTIAL =
+  /([{,][ \t]*["']?(?:_authToken|_auth|_password|npmAuthToken|npmAuthIdent)["']?\s*:\s*)(\$\{[^{}]*\}|"(?:[^"\\]|\\.)*"|'[^']*'|[^\s"'{},][^{},\n]*)/g;
 /** A value npm or Yarn reads from the environment: the file holds no secret. */
 const ENVIRONMENT_REFERENCE = /^\$\{[^}]*\}$/;
 /** Every entry gets the same mtime so the same tree always packs to the same bytes. */
@@ -83,12 +81,15 @@ interface PackedFile {
 }
 const EVERY_FILE: Pick<Ignore, "ignores"> = { ignores: () => false };
 
+const CLOUDIGNORE = ".cloudignore";
+
+/** @throws CliError `source_link_outside` when `.cloudignore` is a link that leaves the folder. */
 async function ignoreRules(root: string): Promise<string[]> {
   try {
-    return [
-      ...DEFAULT_RULES,
-      ...(await readFile(join(root, ".cloudignore"), "utf8")).split("\n"),
-    ];
+    const path = await realpath(join(root, CLOUDIGNORE));
+    if (isOutside(await realpath(root), path))
+      throw new CliError("source_link_outside", CLOUDIGNORE);
+    return [...DEFAULT_RULES, ...(await readFile(path, "utf8")).split("\n")];
   } catch (error) {
     if (!(error instanceof Error && "code" in error && error.code === "ENOENT"))
       throw error;
@@ -112,7 +113,7 @@ async function filesUnder(
       const path = join(directory, entry.name);
       const name = tarName(relative(root, path));
       if (entry.isDirectory()) {
-        return DEFAULT_IGNORE_SET.has(entry.name)
+        return isInDefaultIgnores(entry.name)
           ? []
           : filesUnder(root, filter, path);
       }
@@ -131,32 +132,36 @@ function tarName(path: string): string {
 
 const DOCKERFILE = "Dockerfile";
 
+/** Whether the upload leaves a path of the folder out, by its rules or its default folders. */
+function isLeftOut(filter: Ignore, name: string): boolean {
+  return filter.ignores(name) || isInDefaultIgnores(name);
+}
+
 /**
- * The Dockerfile a service names, once it is known to be a file of the
- * service folder. `link` checks the path it is given, but `deploy` reads it
- * back from `.antelope/cloud.json`, a committed file anyone who can change
- * the repository can edit: without this check a path such as
- * `../../.ssh/id_ed25519`, or one through a symlinked folder, would pack a
- * file of the deployer's machine into the upload.
+ * The Dockerfile a service names, its links followed, once it is known to be
+ * a file of the service folder that the upload would hold. `link` checks the
+ * path it is given, but `deploy` reads it back from `.antelope/cloud.json`, a
+ * committed file anyone who can change the repository can edit: without this
+ * check a path such as `../../.ssh/id_ed25519`, or one through a symlinked
+ * folder, would pack a file of the deployer's machine into the upload.
  *
- * @throws CliError `service_path_outside_project` when the path leaves the folder.
+ * @throws CliError `service_path_outside_project` when the path leaves the
+ * folder, `dockerfile_left_out` when the upload leaves out the file it names
+ * or the one it links to.
  */
 async function containedDockerfile(
   root: string,
   dockerfile: string,
+  filter: Ignore,
 ): Promise<string> {
   const path = join(root, dockerfile);
   const [folder, target] = await Promise.all([realpath(root), realpath(path)]);
-  const inside = relative(folder, target);
-  if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) {
+  if (isOutside(root, path) || isOutside(folder, target) || target === folder)
     throw new CliError("service_path_outside_project", dockerfile);
-  }
-  return path;
-}
-
-function isOutside(folder: string, path: string): boolean {
-  const inside = relative(folder, path);
-  return inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside);
+  const names = [relative(root, path), relative(folder, target)].map(tarName);
+  if (names.some((name) => isLeftOut(filter, name)))
+    throw new CliError("dockerfile_left_out", dockerfile);
+  return target;
 }
 
 /**
@@ -192,13 +197,21 @@ function sizeOf(bytes: number): string {
 /**
  * A registry file without its credentials: every line setting a token, a
  * password or basic credentials goes, with the lines indented under it, where
- * YAML carries on a value; every other line stays as written. A value read
+ * YAML carries on a value; every other line stays as written. Inside a YAML
+ * mapping written `{ key: value }`, the value alone is emptied. A value read
  * from the environment (`${NPM_TOKEN}`) is no credential.
  *
  * @returns The text to pack; null when the file sets no credential
  */
 function withoutCredentials(text: string): string | null {
-  const lines = text.split("\n");
+  const emptied = text.replace(
+    INLINE_CREDENTIAL,
+    (setting, key: string, value: string) =>
+      ENVIRONMENT_REFERENCE.test(value.replace(/^["']|["']$/g, ""))
+        ? setting
+        : `${key}""`,
+  );
+  const lines = emptied.split("\n");
   let removedIndent = -1;
   const kept = lines.filter((line) => {
     const indent = line.search(/\S/);
@@ -210,18 +223,19 @@ function withoutCredentials(text: string): string | null {
     removedIndent = isCredential ? indent : -1;
     return !isCredential;
   });
-  return kept.length === lines.length ? null : kept.join("\n");
+  const built = kept.join("\n");
+  return built === text ? null : built;
 }
 
-/** Whether a packed file is a registry file, by its name. */
-function isRegistryConfig(name: string): boolean {
-  return REGISTRY_CONFIG_NAMES.has(posix.basename(name));
+/** Whether a file of the folder is a registry file, by its name. */
+function isRegistryConfig(path: string): boolean {
+  return REGISTRY_CONFIG_NAMES.has(basename(path));
 }
 
-/** A kept file's content as packed: a registry file loses its credentials. */
-async function packedContent(name: string, path: string): Promise<Buffer> {
+/** A file's content as packed: a registry file loses its credentials, whatever name it is packed under. */
+async function packedContent(path: string): Promise<Buffer> {
   const content = await readFile(path);
-  if (!isRegistryConfig(name)) return content;
+  if (!isRegistryConfig(path)) return content;
   const kept = withoutCredentials(content.toString("utf8"));
   return kept === null ? content : Buffer.from(kept);
 }
@@ -276,19 +290,20 @@ function assertFolderFits(files: PackedFile[], limits: SourceLimits): void {
  * is packed as the archive's `Dockerfile`, in place of the folder's own. A
  * link that stays inside the folder is packed as a link.
  *
- * @throws CliError `source_link_outside` naming the links that leave the
- * folder, `source_too_many_files` or `source_too_large`, before any file
- * is read; `source_archive_too_large` when the archive is over `limits`.
+ * @throws CliError `dockerfile_left_out` when the upload leaves out that
+ * Dockerfile, `source_link_outside` naming the links that leave the folder,
+ * `source_too_many_files` or `source_too_large`, before any file is read;
+ * `source_archive_too_large` when the archive is over `limits`.
  */
 export async function createSourceArchive(
   root: string,
   dockerfile?: string,
   limits: SourceLimits = SOURCE_LIMITS,
 ): Promise<Buffer> {
-  const suppliedDockerfile = dockerfile
-    ? await containedDockerfile(root, dockerfile)
-    : undefined;
   const filter = ignore().add(await ignoreRules(root));
+  const suppliedDockerfile = dockerfile
+    ? await containedDockerfile(root, dockerfile, filter)
+    : undefined;
   const listed = await filesUnder(root, filter);
   const names = dockerfile
     ? [...new Set([...listed, DOCKERFILE])].sort()
@@ -328,7 +343,7 @@ export async function createSourceArchive(
     if (linkname !== null) {
       archive.entry({ ...header, type: "symlink", linkname });
     } else if (stats.isFile()) {
-      archive.entry(header, await packedContent(name, path));
+      archive.entry(header, await packedContent(path));
     }
   }
   archive.finalize();

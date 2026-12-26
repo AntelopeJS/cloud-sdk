@@ -4,6 +4,7 @@ import { isRecord, isString } from "./guards.js";
 import { type MessageKey, message } from "./i18n.js";
 import { isNetworkFailure } from "./network.js";
 import { result } from "./output.js";
+import { printableLines } from "./printable.js";
 import { serviceByName } from "./project.js";
 import { linkedContext } from "./session.js";
 import type { GlobalOptions, LogsOptions, Runtime } from "./types.js";
@@ -22,6 +23,9 @@ const INITIAL_LOG_RECONNECT_DELAY_MS = 250;
 const TOO_MANY_REQUESTS_STATUS = 429;
 const INITIAL_REFUSAL_DELAY_MS = 1_000;
 const MAX_REFUSAL_DELAY_MS = 30_000;
+
+const FINAL_LINE_BREAK = /\r?\n$/;
+const CONTINUATION = "  ";
 
 export interface LogData {
   at: string;
@@ -179,10 +183,22 @@ async function streamLogsOnce(
       options,
       "log",
       { service: read.serviceName, ...log, cursor: event.id ?? null },
-      () => runtime.ui.value(`${log.at} ${log.level} ${log.message}`),
+      () => printLog(runtime, log),
     );
   }
   return { cursor, didEnd: false };
+}
+
+/**
+ * One entry a line, as its time, its level and its message. The other lines of
+ * a message are indented under it, so that none reads as an entry.
+ */
+function printLog(runtime: Runtime, log: LogData): void {
+  const [first, ...others] = printableLines(
+    log.message.replace(FINAL_LINE_BREAK, ""),
+  );
+  runtime.ui.value(`${log.at} ${log.level} ${first}`);
+  for (const line of others) runtime.ui.value(`${CONTINUATION}${line}`);
 }
 
 function isLogData(value: unknown): value is LogData {

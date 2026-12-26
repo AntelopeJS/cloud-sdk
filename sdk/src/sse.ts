@@ -34,21 +34,32 @@ function fieldValue(value: string): string {
  */
 const MAX_FRAME_LENGTH = 1_048_576;
 
+/** What ends a frame, and the most characters of it a chunk can end within. */
+const FRAME_END = /\r?\n\r?\n/;
+const PARTIAL_FRAME_END = "\r\n\r".length;
+
 /**
- * Reads the events of a server-sent stream.
+ * Reads the events of a server-sent stream. Each chunk is searched for frame
+ * ends once, with the few characters before it that may begin one.
  *
  * @throws InvalidApiResponseError when one frame passes 1 MiB without ending.
  */
 export async function* parseSse(response: Response): AsyncGenerator<SseEvent> {
   if (!response.body) return;
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
+  let pending = "";
+  let tail = "";
   while (true) {
     const { done, value } = await reader.read();
-    buffer += value ?? "";
-    const frames = buffer.split(/\r?\n\r?\n/);
-    buffer = frames.pop() ?? "";
-    if (buffer.length > MAX_FRAME_LENGTH) {
+    const frames = `${tail}${value ?? ""}`.split(FRAME_END);
+    const rest = frames.pop() ?? "";
+    if (frames.length > 0) {
+      frames[0] = pending + frames[0];
+      pending = "";
+    }
+    pending += rest.slice(0, -PARTIAL_FRAME_END);
+    tail = rest.slice(-PARTIAL_FRAME_END);
+    if (pending.length + tail.length > MAX_FRAME_LENGTH) {
       await reader.cancel();
       throw new InvalidApiResponseError();
     }
