@@ -1,6 +1,22 @@
 # Changelog
 
 
+## v0.3.1
+
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.3.0...cloud-sdk-v0.3.1)
+
+### 🩹 Fixes
+
+- **cli:** Keep project files, uploads and output predictable ([#100](https://github.com/AntelopeJS/cloud-sdk/pull/100))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/tooling-configs to ~0.12.0 ([#98](https://github.com/AntelopeJS/cloud-sdk/pull/98))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.3.0
 
 [compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.2.0...cloud-sdk-v0.3.0)
