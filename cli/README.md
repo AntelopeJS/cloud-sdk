@@ -407,7 +407,7 @@ README and `package.json`.
 
 | Package                 | Supported | Tested with |
 | ----------------------- | --------- | ----------- |
-| `@antelopejs/cloud-sdk` | `~0.3.0`  | `0.3.0`     |
+| `@antelopejs/cloud-sdk` | `~0.3.1`  | `0.3.1`     |
 | `@antelopejs/core`      | `~1.27.0` | `1.27.0`    |
 
 <!-- antelopejs-docs-compat:end -->
