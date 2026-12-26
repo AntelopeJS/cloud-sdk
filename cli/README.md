@@ -408,6 +408,6 @@ README and `package.json`.
 | Package                 | Supported | Tested with |
 | ----------------------- | --------- | ----------- |
 | `@antelopejs/cloud-sdk` | `~0.3.1`  | `0.3.1`     |
-| `@antelopejs/core`      | `~1.26.0` | `1.26.3`    |
+| `@antelopejs/core`      | `~1.27.0` | `1.27.0`    |
 
 <!-- antelopejs-docs-compat:end -->
