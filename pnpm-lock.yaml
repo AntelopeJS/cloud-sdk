@@ -52,8 +52,8 @@ importers:
         version: 3.3.0(bare-buffer@3.7.4)
     devDependencies:
       '@antelopejs/core':
-        specifier: ~1.26.0
-        version: 1.26.3(mocha@12.0.3)
+        specifier: ~1.27.0
+        version: 1.27.0(mocha@12.0.3)
       '@antelopejs/tooling-configs':
         specifier: ~0.12.0
         version: 0.12.2(knip@6.53.0(@clack/prompts@1.9.0))(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))
@@ -130,9 +130,9 @@ importers:
 
 packages:
 
-  '@antelopejs/core@1.26.3':
-    resolution: {integrity: sha512-ZOztrO6xJEKMLn+BeaDHOkp2zZ0U3gFuKzSYDLot6nPkoqpuneVqVzVzCXt0kMQk0cGtroPOe8n9NoMTXwkjMg==}
-    engines: {node: '>=22.12.0'}
+  '@antelopejs/core@1.27.0':
+    resolution: {integrity: sha512-v/BCGeGVk4XDsDC5p+rIydsVxpUuUqh1nC07ap0eAWuJFGcP1z14DAH+Cx6RYAzXKNi7jzx/Guzg08z4y9HFTA==}
+    engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
       mocha: ^11.0.0 || ^12.0.0
@@ -140,8 +140,9 @@ packages:
       mocha:
         optional: true
 
-  '@antelopejs/interface-core@0.5.5':
-    resolution: {integrity: sha512-khzVzBLunqGrLZh9A76NEq5kkUKcCbdvvknd8n2aBuTCaoYOLmUCAOegEchUHom705Fpq+I77WAI6wuJLBbDFg==}
+  '@antelopejs/interface-core@0.5.6':
+    resolution: {integrity: sha512-8AENwEI6bNuakjwOBZ/kPtE5DV5moPs7LXiencNY/UKnhi0ZPWQIlSUHfc4phNVHIA+4uH5R1FVPIcS7uf0rJg==}
+    engines: {node: '>=24'}
 
   '@antelopejs/tooling-configs@0.12.2':
     resolution: {integrity: sha512-CutgzDAAFqZZF/5TgdActYSPyui4GY3VzHodPvooaTOHfowL5573mR1Ok4NXF6J3hZc2e92iP1ppDDY1kw8Wew==}
@@ -2631,9 +2632,9 @@ packages:
 
 snapshots:
 
-  '@antelopejs/core@1.26.3(mocha@12.0.3)':
+  '@antelopejs/core@1.27.0(mocha@12.0.3)':
     dependencies:
-      '@antelopejs/interface-core': 0.5.5
+      '@antelopejs/interface-core': 0.5.6
       '@clack/prompts': 1.9.0
       '@types/proper-lockfile': 4.1.4
       commander: 13.1.0
@@ -2649,7 +2650,7 @@ snapshots:
     optionalDependencies:
       mocha: 12.0.3
 
-  '@antelopejs/interface-core@0.5.5':
+  '@antelopejs/interface-core@0.5.6':
     dependencies:
       reflect-metadata: 0.2.2
 
