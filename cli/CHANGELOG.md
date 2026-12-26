@@ -1,6 +1,27 @@
 # Changelog
 
 
+## v0.4.0
+
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.3.0...cloud-cli-v0.4.0)
+
+### 🩹 Fixes
+
+- **deps:** Update dependency @antelopejs/core to ~1.26.0 ([#90](https://github.com/AntelopeJS/cloud-sdk/pull/90))
+- **cli:** Keep project files, uploads and output predictable ([#100](https://github.com/AntelopeJS/cloud-sdk/pull/100))
+- **deps:** Accept @antelopejs/core 1.27 ([#101](https://github.com/AntelopeJS/cloud-sdk/pull/101))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/core to v1.26.1 ([#92](https://github.com/AntelopeJS/cloud-sdk/pull/92))
+- **deps:** Update antelopejs packages ([#97](https://github.com/AntelopeJS/cloud-sdk/pull/97))
+- **deps:** Update dependency @antelopejs/tooling-configs to ~0.12.0 ([#98](https://github.com/AntelopeJS/cloud-sdk/pull/98))
+- **deps:** Update antelopejs packages ([#99](https://github.com/AntelopeJS/cloud-sdk/pull/99))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.3.0
 
 [compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.2.5...cloud-cli-v0.3.0)
