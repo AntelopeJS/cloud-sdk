@@ -5,6 +5,16 @@
 
 [compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.3.0...cloud-cli-v0.4.0)
 
+### ⚠️ Upgrade notes
+
+- `@antelopejs/cloud` 0.4 needs `@antelopejs/core` ~1.27.
+- In a checkout that several people share, run `deploy` from the linked folder when a colleague created the link.
+- A `.antelope` folder or a `cloud.json` that is a symbolic link to a place outside the project is refused. Replace it with a real one.
+- A Dockerfile that `.cloudignore` lists and `--dockerfile` names needs a `!` line in `.cloudignore`.
+- A service folder inside `node_modules`, `.git` or `.antelope` is refused. Give the folder of the app's source.
+- `logs` prints messages without the app's colors, and indents the extra lines of a message.
+- `env set <service> <KEY>` was a usage error. It now asks for the value at a terminal, and reads standard input elsewhere.
+
 ### 🩹 Fixes
 
 - **deps:** Update dependency @antelopejs/core to ~1.26.0 ([#90](https://github.com/AntelopeJS/cloud-sdk/pull/90))
