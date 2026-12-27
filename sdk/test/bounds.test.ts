@@ -12,6 +12,7 @@ import {
 const MIB = 1024 * 1024;
 const CHUNK_BYTES = 65_536;
 const OVERSIZED_BYTES = 20 * MIB;
+const RELEASE_WAIT_MS = 1000;
 const encoder = new TextEncoder();
 
 /** A `fetch` answering bodies far over any bound, and the bytes read of them. */
@@ -95,6 +96,24 @@ describe("how much of an answer is read", () => {
     const projects = [{ id: "p", slug: "é".repeat(4 * MIB) }];
     const list = await answering(JSON.stringify({ projects })).listProjects();
     assert.equal(list.projects[0]?.slug, projects[0]?.slug);
+  });
+});
+
+describe("a stream its caller stops reading", () => {
+  test("lets go of its connection, which would otherwise keep the process alive", async () => {
+    const released = await new Promise<boolean>((resolve) => {
+      const open = new ReadableStream<Uint8Array>({
+        start: (controller) =>
+          controller.enqueue(encoder.encode("event: end\ndata: {}\n\n")),
+        cancel: () => resolve(true),
+      });
+      void (async () => {
+        for await (const event of parseSse(new Response(open)))
+          if (event.event === "end") break;
+        setTimeout(() => resolve(false), RELEASE_WAIT_MS);
+      })();
+    });
+    assert.equal(released, true);
   });
 });
 

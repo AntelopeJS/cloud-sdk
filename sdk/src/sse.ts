@@ -39,14 +39,28 @@ const FRAME_END = /\r?\n\r?\n/;
 const PARTIAL_FRAME_END = "\r\n\r".length;
 
 /**
- * Reads the events of a server-sent stream. Each chunk is searched for frame
- * ends once, with the few characters before it that may begin one.
+ * Reads the events of a server-sent stream, and closes its connection once the
+ * caller stops reading them.
  *
  * @throws InvalidApiResponseError when one frame passes 1 MiB without ending.
  */
 export async function* parseSse(response: Response): AsyncGenerator<SseEvent> {
   if (!response.body) return;
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  try {
+    yield* eventsOf(reader);
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+}
+
+/**
+ * The events of a stream of text. Each chunk is searched for frame ends once,
+ * with the few characters before it that may begin one.
+ */
+async function* eventsOf(
+  reader: ReadableStreamDefaultReader<string>,
+): AsyncGenerator<SseEvent> {
   let pending = "";
   let tail = "";
   while (true) {
@@ -59,10 +73,8 @@ export async function* parseSse(response: Response): AsyncGenerator<SseEvent> {
     }
     pending += rest.slice(0, -PARTIAL_FRAME_END);
     tail = rest.slice(-PARTIAL_FRAME_END);
-    if (pending.length + tail.length > MAX_FRAME_LENGTH) {
-      await reader.cancel();
+    if (pending.length + tail.length > MAX_FRAME_LENGTH)
       throw new InvalidApiResponseError();
-    }
     for (const frame of frames) {
       const event = eventOf(frame.split(/\r?\n/));
       if (event) yield event;

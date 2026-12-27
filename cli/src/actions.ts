@@ -460,9 +460,15 @@ export async function rollback(
     serviceName,
   );
   const history = await api.deploymentHistory(service.id);
+  const current = history.revisions.find(
+    (item) => item.id === history.desiredRevisionId,
+  );
   const revision = revisionId
     ? history.revisions.find((item) => item.id === revisionId)
-    : history.revisions.find((item) => item.canRollback);
+    : history.revisions.find(
+        (item) =>
+          item.canRollback && (!current || item.number < current.number),
+      );
   if (!revision?.canRollback)
     throw new CliError("rollback_revision_unavailable", serviceName);
   const values = { service: serviceName, revision: String(revision.number) };

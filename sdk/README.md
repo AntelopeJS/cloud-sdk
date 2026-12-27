@@ -5,7 +5,7 @@ uses, without the CLI. Its only runtime dependency is `openapi-fetch`.
 
 ## Install
 
-Node.js 22.12 or later is required.
+Node.js 24 or later is required.
 
 ```sh
 npm install @antelopejs/cloud-sdk
@@ -34,8 +34,8 @@ Every refusal is a `CloudApiError` with the HTTP `status`, the API's `code`,
 the `params` its message interpolates, and `retryAfterS` when the API asked to
 wait. An upload the API accepts with an answer that is not a deployment receipt
 is an `InvalidApiResponseError`, and so is an accepted answer over 16 MiB or an
-event over 1 MiB. A refusal over 1 MiB keeps its status, with `api_error` as its
-code. `@antelopejs/cloud-sdk/errors` exports both
+event over 1 MiB. A refusal keeps its status, with `api_error` as its
+code, when it is over 1 MiB, names no code, or is an HTML page from a proxy. `@antelopejs/cloud-sdk/errors` exports both
 classes without loading the client.
 
 ## Upload a source

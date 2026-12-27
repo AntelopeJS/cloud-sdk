@@ -22,9 +22,19 @@ export function isApiErrorBody(value: unknown): value is ApiErrorBody {
   return isString(value) || isRecord(value);
 }
 
+const UNNAMED_REFUSAL = "api_error";
+const PAGE_TYPE = "text/html";
+
+/** Whether the answer is a page for a browser, as a proxy in front of the API sends. */
+function isPage(response: Response): boolean {
+  return response.headers.get("content-type")?.startsWith(PAGE_TYPE) ?? false;
+}
+
 function errorCode(body: ApiErrorBody | undefined): string {
-  if (isString(body)) return body;
-  return [body?.code, body?.error, body?.message].find(isString) ?? "api_error";
+  const names = isString(body)
+    ? [body]
+    : [body?.code, body?.error, body?.message];
+  return names.filter(isString).find(Boolean) ?? UNNAMED_REFUSAL;
 }
 
 /** The string values a `{ message, params }` refusal interpolates. */
@@ -52,7 +62,7 @@ export function refusal(
 ): CloudApiError {
   return new CloudApiError(
     response.status,
-    errorCode(body),
+    isPage(response) ? UNNAMED_REFUSAL : errorCode(body),
     text,
     errorParams(body),
     retryAfterSeconds(response.headers.get("retry-after")),

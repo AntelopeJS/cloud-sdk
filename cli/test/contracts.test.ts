@@ -3,6 +3,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  realpath,
   symlink,
   utimes,
   writeFile,
@@ -87,6 +88,31 @@ describe("contracts", () => {
     );
   });
 
+  test("tells a folder no service holds apart from one two services share", () => {
+    assert.throws(() => selectedServiceNames(config(), "/repo", "/repo/docs"), {
+      code: "service_path_not_found",
+    });
+    const shared = config();
+    shared.services.app = shared.services.api;
+    assert.throws(
+      () => selectedServiceNames(shared, "/repo", "/repo/apps/api"),
+      { code: "ambiguous_service_path" },
+    );
+  });
+
+  test("takes a folder whose name starts with two dots as inside the project", async () => {
+    const root = await realpath(await mkdtemp(join(tmpdir(), "cloud-dots-")));
+    const folder = join(root, "..site");
+    await mkdir(folder);
+    const services = parseServicePaths(["web=..site"]);
+    assert.deepEqual(services, { web: { path: "..site" } });
+    assert.equal(await resolveServiceRoot(root, "..site"), folder);
+    assert.deepEqual(
+      selectedServiceNames({ ...config(), services }, root, folder),
+      ["web"],
+    );
+  });
+
   test("rejects service paths outside the real project root", async () => {
     assert.throws(
       () => parseServicePaths(["api=../private"]),
@@ -111,6 +137,18 @@ describe("contracts", () => {
       JSON.stringify({ workspace: "w", project: "p", services: { api: {} } }),
     );
     await assert.rejects(readProjectConfig(root), /invalid_project_config/);
+  });
+
+  test("rejects a project config that is not JSON as an invalid one", async () => {
+    const root = await mkdtemp(join(tmpdir(), "cloud-config-"));
+    await mkdir(join(root, ".antelope"));
+    await writeFile(
+      join(root, ".antelope", "cloud.json"),
+      '{\n<<<<<<< HEAD\n  "workspace": "w"\n',
+    );
+    await assert.rejects(readProjectConfig(root), {
+      code: "invalid_project_config",
+    });
   });
 
   test("honours .cloudignore in deterministic tarballs", async (t) => {
@@ -383,6 +421,19 @@ describe("contracts: SSE, binary errors and messages", () => {
     assert.equal(jsonAt(error, "version"), 1);
     assert.equal(jsonAt(error, "type"), "error");
     assert.equal(jsonAt(error, "error", "code"), "commander.unknownCommand");
+  });
+
+  test("reads --json in a group of short flags, but not in the value of one", async () => {
+    for (const flags of ["-yj", "-jy", "-qj"]) {
+      const result = await runBinary([flags, "deplyo"]);
+      assert.equal(
+        jsonAt(parseJson(result.stderr), "error", "code"),
+        "commander.unknownCommand",
+        flags,
+      );
+    }
+    const message = await runBinary(["deploy", "-mj", "--port", "0"]);
+    assert.match(message.stderr, /Invalid port "0"\n/);
   });
 
   test("emits a localized structured quota error from the real binary", async () => {

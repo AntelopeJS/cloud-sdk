@@ -440,7 +440,6 @@ export const FR: ProblemTexts = {
   },
   "api.infraUnavailable": {
     title: "La plateforme de déploiement est indisponible pour le moment",
-    reason: "Le dossier reste associé.",
     fixes: ["Relancez ajs-cloud deploy plus tard"],
   },
   "api.workspaceNotReady": {

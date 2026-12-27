@@ -179,6 +179,28 @@ describe("refusals", () => {
     });
   });
 
+  test("a refusal that names no code is an api_error, not an empty code or a proxy's page", async () => {
+    const page = "<html><body><h1>502 Bad Gateway</h1></body></html>";
+    const answers = [
+      () => new Response("", { status: 502 }),
+      () => json(502, JSON.stringify({ error: "" })),
+      () =>
+        new Response(page, {
+          status: 502,
+          headers: { "content-type": "text/html; charset=UTF-8" },
+        }),
+    ];
+    for (const answer of answers) {
+      const api = new CloudApi({ token: "t", fetch: recorder(answer).send });
+      const calls = [
+        () => api.listProjects(),
+        () => api.logs("s", { follow: true }).next(),
+      ];
+      for (const call of calls)
+        await assert.rejects(call, { status: 502, code: "api_error" });
+    }
+  });
+
   test("a rate-limited login says how long to wait", async () => {
     const { send } = recorder(() =>
       json(429, JSON.stringify("too_many_requests"), { "retry-after": "17" }),

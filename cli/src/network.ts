@@ -1,11 +1,15 @@
+import { CloudApiError } from "@antelopejs/cloud-sdk/errors";
 import { CliError } from "./errors.js";
 import { isRecord, isString } from "./guards.js";
 
 export const NETWORK_ERROR = "network_error";
 
+/** What undici says of a request that got no answer, and of an answer cut before its end. */
+const FETCH_FAILURES = new Set(["fetch failed", "terminated"]);
+
 /** A failed `fetch`: undici rejects with a `TypeError` carrying a cause. */
 export function isFetchFailure(error: unknown): error is Error {
-  return error instanceof TypeError && error.message === "fetch failed";
+  return error instanceof TypeError && FETCH_FAILURES.has(error.message);
 }
 
 /** A request that never got an answer, raw or already explained. */
@@ -14,6 +18,13 @@ export function isNetworkFailure(cause: unknown): boolean {
     isFetchFailure(cause) ||
     (cause instanceof CliError && cause.code === NETWORK_ERROR)
   );
+}
+
+const SERVER_ERROR_STATUS = 500;
+
+/** A request the API could not handle, as while it restarts: no answer to what was asked. */
+export function isServerFault(cause: unknown): boolean {
+  return cause instanceof CloudApiError && cause.status >= SERVER_ERROR_STATUS;
 }
 
 /**
