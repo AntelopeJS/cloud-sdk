@@ -87,6 +87,18 @@ describe("contracts", () => {
     );
   });
 
+  test("tells a folder no service holds apart from one two services share", () => {
+    assert.throws(() => selectedServiceNames(config(), "/repo", "/repo/docs"), {
+      code: "service_path_not_found",
+    });
+    const shared = config();
+    shared.services.app = shared.services.api;
+    assert.throws(
+      () => selectedServiceNames(shared, "/repo", "/repo/apps/api"),
+      { code: "ambiguous_service_path" },
+    );
+  });
+
   test("rejects service paths outside the real project root", async () => {
     assert.throws(
       () => parseServicePaths(["api=../private"]),

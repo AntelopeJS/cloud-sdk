@@ -105,10 +105,10 @@ export function selectedServiceNames(
     })
     .sort((left, right) => right.resolved.length - left.resolved.length);
   const match = matches[0];
-  if (matches[1]?.resolved === match?.resolved) {
+  if (!match) throw new CliError("service_path_not_found");
+  if (matches[1]?.resolved === match.resolved) {
     throw new CliError("ambiguous_service_path");
   }
-  if (!match) throw new CliError("service_path_not_found");
   return [match.name];
 }
 
