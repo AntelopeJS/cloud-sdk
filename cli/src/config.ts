@@ -46,6 +46,7 @@ function isCredentials(value: unknown): value is Credentials {
   );
 }
 
+/** @throws CliError `not_authenticated` when no complete session is saved. */
 export async function readCredentials(
   configHome: string,
 ): Promise<Credentials> {
@@ -55,12 +56,9 @@ export async function readCredentials(
       await readFile(join(configHome, CREDENTIALS_PATH), "utf8"),
     );
   } catch (error) {
-    if (!(
-      error instanceof Error &&
-      "code" in error &&
-      error.code === MISSING_FILE
-    ))
-      throw error;
+    const isMissing =
+      error instanceof Error && "code" in error && error.code === MISSING_FILE;
+    if (!isMissing && !(error instanceof SyntaxError)) throw error;
   }
   if (!isCredentials(value)) throw new CliError("not_authenticated");
   return value;

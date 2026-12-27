@@ -100,8 +100,16 @@ function isRetryablePoll(cause: unknown): boolean {
   if (!(cause instanceof CloudApiError)) return !(cause instanceof CliError);
   return (
     PENDING_CODES.has(cause.code) ||
-    cause.code === SLOW_DOWN ||
+    isTooFast(cause) ||
     cause.status >= SERVER_ERROR_STATUS
+  );
+}
+
+/** Whether a poll was refused for its pace, by the device grant or by the network's rate limit. */
+function isTooFast(cause: unknown): boolean {
+  return (
+    cause instanceof CloudApiError &&
+    (cause.code === SLOW_DOWN || cause.status === TOO_MANY_REQUESTS_STATUS)
   );
 }
 
@@ -118,8 +126,7 @@ async function waitForApproval(
       return await exchangeDeviceCode(apiUrl, device.device_code);
     } catch (error) {
       if (!isRetryablePoll(error)) throw error;
-      if (error instanceof CloudApiError && error.code === SLOW_DOWN)
-        interval += SLOW_DOWN_STEP_S;
+      if (isTooFast(error)) interval += SLOW_DOWN_STEP_S;
     }
   }
   throw new CliError("device_code_expired");

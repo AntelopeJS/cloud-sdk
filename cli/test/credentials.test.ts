@@ -30,6 +30,8 @@ describe("saved credentials", () => {
 
   test("reads anything that is not a complete session as signed out", async () => {
     const texts = [
+      "",
+      '{"apiUrl":"https://api.exam',
       "null",
       "[]",
       "7",

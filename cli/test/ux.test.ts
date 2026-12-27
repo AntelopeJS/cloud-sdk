@@ -119,6 +119,28 @@ describe("C3: login polling", () => {
     assert.ok(current.output.some((line) => line.includes("ajs cloud deploy")));
   });
 
+  test("waits longer between polls a busy network's rate limit refuses, instead of ending the login", async () => {
+    const current = await fixture({ isLinked: false, isLoggedIn: false });
+    const polledAt: number[] = [];
+    routes["/api/cloud/cli/device"] = reply(200, DEVICE_AUTHORIZATION);
+    routes["/api/cloud/cli/token"] = (_, response) => {
+      polledAt.push(current.clock.now);
+      if (polledAt.length === 1)
+        return json(response, 429, { error: "rate_limit_exceeded" });
+      json(response, 200, {
+        access_token: "secret-token",
+        token_type: "Bearer",
+        workspace_id: "workspace-1",
+      });
+    };
+    await run(current.runtime, ["--yes", "--api-url", origin, "login"]);
+    assert.equal(polledAt.length, 2);
+    assert.equal(
+      polledAt[1] - polledAt[0],
+      (DEVICE_AUTHORIZATION.interval + 5) * 1000,
+    );
+  });
+
   test("N5: names the workspace the session was approved for", async () => {
     const current = await fixture({ isLinked: false, isLoggedIn: false });
     routes["/api/cloud/cli/device"] = reply(200, DEVICE_AUTHORIZATION);

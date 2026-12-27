@@ -48,6 +48,7 @@ const USAGE_CODES = new Set([
   "invalid_service_dockerfile",
   "invalid_variable_assignment",
   "variable_value_missing",
+  "variable_name_missing",
   "invalid_build_time_name",
   "invalid_build_time_value",
   "invalid_service_root",

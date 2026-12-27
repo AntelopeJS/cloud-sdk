@@ -1,4 +1,5 @@
 import type { CloudApi, EnvironmentVariable } from "@antelopejs/cloud-sdk";
+import { CliError } from "./errors.js";
 import { format, message } from "./i18n.js";
 import { feedback, record, result } from "./output.js";
 import {
@@ -190,6 +191,7 @@ export async function envUnset(
   serviceName: string,
   key: string,
 ): Promise<void> {
+  if (key === "") throw new CliError("variable_name_missing");
   const context = await environmentContext(runtime, options);
   const service = serviceByName(context.project, serviceName);
   const values = { key, service: service.name };

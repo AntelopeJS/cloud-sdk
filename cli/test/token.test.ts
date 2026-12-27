@@ -4,6 +4,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
+import { writeCredentials } from "../src/config.js";
 import {
   fixture,
   origin,
@@ -77,6 +78,25 @@ describe("which token a run sends", () => {
     assert.equal(result.status, 0, result.stderr);
     assert.ok(bearers().length > 0);
     assert.deepEqual(new Set(bearers()), new Set(["Bearer secret-token"]));
+  });
+
+  test("an empty XDG_CONFIG_HOME reads the session of the home folder, not of the current one", async () => {
+    const current = await fixture();
+    const home = await signedOutHome();
+    await writeCredentials(join(home, ".config"), {
+      apiUrl: origin,
+      consoleUrl: origin,
+      token: "home-token",
+      workspace: "workspace-1",
+    });
+    state.authorizations = [];
+    const result = await runBinary(["--json", "status"], current.root, {
+      XDG_CONFIG_HOME: "",
+      HOME: home,
+      USERPROFILE: home,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(new Set(bearers()), new Set(["Bearer home-token"]));
   });
 
   test("--token wins over the saved session", async () => {

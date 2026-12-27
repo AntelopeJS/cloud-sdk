@@ -352,4 +352,12 @@ describe("env unset", () => {
     assert.deepEqual(types(current.output.slice(1)), ["variable_removed"]);
     assert.ok(requests.includes(`DELETE ${SITE_URL_PATH}`));
   });
+
+  test("refuses an empty name before any request, as a script's unset variable gives", async () => {
+    const current = await fixture();
+    await assert.rejects(run(current.runtime, ["env", "unset", "web", ""]), {
+      code: "variable_name_missing",
+    });
+    assert.deepEqual(requests, []);
+  });
 });
