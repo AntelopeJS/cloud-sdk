@@ -35,6 +35,8 @@ jobs:
         sdk/README.md
       docs-typescript-project: cli/tsconfig.json
       test-job: true
+      single-job: false
+      extra-commands-job: true
       affected-tests: true
       nightly: ${{ inputs.nightly == true }}
     permissions:
