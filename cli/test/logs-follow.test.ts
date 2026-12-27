@@ -16,6 +16,8 @@ serveMockApi();
 
 const LOGS_PATH = "/api/cloud/services/service-web/logs";
 const FOLLOW_PATH = `${LOGS_PATH}?follow=true`;
+/** Past the 1 MiB the SDK reads of one frame. */
+const OVERSIZED_FRAME_LENGTH = 1_100_000;
 const TOO_MANY_FOLLOWS = { error: "cloud.errors.logs.too_many_follows" };
 
 type Answer = (response: ServerResponse) => void;
@@ -132,5 +134,19 @@ describe("logs when the connection breaks", () => {
     });
 
     assert.equal(reads, 1);
+  });
+
+  test("a follow stops at an answer it cannot read instead of asking for it again", async () => {
+    const current = await fixture();
+    const resumedFrom = followAnswers([
+      stream("x".repeat(OVERSIZED_FRAME_LENGTH)),
+      stream(frame("end", {})),
+    ]);
+
+    await assert.rejects(run(current.runtime, ["logs", "web", "-f"]), {
+      code: "invalid_api_response",
+    });
+
+    assert.equal(resumedFrom.length, 1);
   });
 });

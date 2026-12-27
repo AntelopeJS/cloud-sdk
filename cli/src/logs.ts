@@ -1,4 +1,8 @@
-import { type CloudApi, CloudApiError } from "@antelopejs/cloud-sdk";
+import {
+  type CloudApi,
+  CloudApiError,
+  InvalidApiResponseError,
+} from "@antelopejs/cloud-sdk";
 import { CliError } from "./errors.js";
 import { isRecord, isString } from "./guards.js";
 import { type MessageKey, message } from "./i18n.js";
@@ -131,6 +135,7 @@ async function retryableLogStream(
     const isFatal =
       !read.follow ||
       error instanceof CloudApiError ||
+      error instanceof InvalidApiResponseError ||
       (error instanceof CliError && !isNetworkFailure(error));
     if (isFatal) throw error;
     await read.runtime.sleep(delay);
