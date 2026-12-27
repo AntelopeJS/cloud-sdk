@@ -35,6 +35,8 @@ interface MockState {
    * refuses any text field as an invalid upload.
    */
   refusesUploadFields: boolean;
+  /** Settles before `/api/cloud/features` answers. */
+  beforeFeatures: () => Promise<void>;
   lastEventId: string | null;
   reconnectLogs: boolean;
   logRequests: number;
@@ -60,6 +62,7 @@ export const state: MockState = {
   uploadFields: [],
   features: ["builds.upload-history"],
   refusesUploadFields: false,
+  beforeFeatures: async () => undefined,
   lastEventId: null,
   reconnectLogs: false,
   logRequests: 0,
@@ -171,6 +174,7 @@ async function handleRequest(
     return sourceSetting(path, request, response);
   if (path === "/api/cloud/cli/device") return json(response, 200, device());
   if (path === "/api/cloud/cli/token") return token(response);
+  if (path === "/api/cloud/features") await state.beforeFeatures();
   const answer = readAnswer(path);
   if (answer) return json(response, answer.status, answer.body);
   if (path.endsWith("/source-deployments"))

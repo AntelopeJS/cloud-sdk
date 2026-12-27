@@ -528,6 +528,8 @@ export async function deploy(
   const target = await prepare(runtime, options, deployOptions, requested);
   if (!target) return;
   const startedAt = runtime.now();
+  const projectRead = target.api.readProject(target.config.project);
+  projectRead.catch(() => undefined);
   const keepsLabels = await keepsUploadLabels(target.api);
   if (uploadMessage && !keepsLabels)
     feedback(runtime, options, {
@@ -545,7 +547,7 @@ export async function deploy(
     credentials: target.credentials,
     root: target.root,
     config: target.config,
-    project: await target.api.readProject(target.config.project),
+    project: await projectRead,
   };
   const names = backendsFirst(
     run.project,
