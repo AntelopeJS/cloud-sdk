@@ -25,6 +25,9 @@ import {
 
 serveMockApi();
 
+/** Long after a timer that overflowed would have fired: it does after 1 ms. */
+const SLOW_PROGRESS_MS = 200;
+
 const failsWhenCalled = (): never => {
   throw new Error(
     "the progress used the task in a way the test does not expect",
@@ -201,6 +204,17 @@ describe("C5: deploy progress on a terminal and its endings", () => {
         return true;
       },
     );
+  });
+
+  test("a --timeout past what a timer holds waits, instead of ending at once", async () => {
+    const current = await fixture();
+    routes[PROGRESS_PATH] = (_, response) => {
+      response.writeHead(200, { "content-type": "text/event-stream" });
+      response.write(frame("state", { status: "queued" }));
+      setTimeout(() => response.end(SUCCEEDING_PROGRESS), SLOW_PROGRESS_MS);
+    };
+    await run(current.runtime, ["deploy", "--timeout", "40000"]);
+    assert.deepEqual(current.streams.stdout, ["https://web.example.test"]);
   });
 
   test("Ctrl+C says the deployment keeps running and how to follow it", async (context) => {
