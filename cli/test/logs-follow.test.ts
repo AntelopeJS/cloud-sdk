@@ -9,11 +9,13 @@ import {
   routes,
   run,
   serveMockApi,
+  waitFor,
 } from "./ux-fixture.js";
 
 serveMockApi();
 
-const FOLLOW_PATH = "/api/cloud/services/service-web/logs?follow=true";
+const LOGS_PATH = "/api/cloud/services/service-web/logs";
+const FOLLOW_PATH = `${LOGS_PATH}?follow=true`;
 const TOO_MANY_FOLLOWS = { error: "cloud.errors.logs.too_many_follows" };
 
 type Answer = (response: ServerResponse) => void;
@@ -94,5 +96,25 @@ describe("logs -f when the live-stream limit refuses it", () => {
     );
 
     assert.equal(resumedFrom.length, 1);
+  });
+});
+
+describe("logs when the connection breaks", () => {
+  test("a follow cut mid-stream resumes after the last line it printed, not from its start", async () => {
+    const current = await fixture();
+    const resumedFrom = followAnswers([
+      (response) => {
+        response.writeHead(200, { "content-type": "text/event-stream" });
+        response.write(line("c1", "before the cut"));
+        void waitFor(() => current.output.length === 1).then(() =>
+          response.destroy(),
+        );
+      },
+      stream(frame("end", {})),
+    ]);
+
+    await run(current.runtime, ["logs", "web", "-f"]);
+
+    assert.deepEqual(resumedFrom, [undefined, "c1"]);
   });
 });

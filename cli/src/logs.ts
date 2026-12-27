@@ -34,12 +34,7 @@ export interface LogData {
   instance: string | null;
 }
 
-interface LogStreamState {
-  cursor?: string;
-  didEnd: boolean;
-}
-
-/** What one read of the log stream is for. */
+/** What one read of the log stream is for, and how far it got. */
 interface LogRead {
   runtime: Runtime;
   options: GlobalOptions;
@@ -47,6 +42,8 @@ interface LogRead {
   serviceId: string;
   serviceName: string;
   follow: boolean;
+  /** The last line printed: kept when the stream breaks, so the next read resumes after it. */
+  cursor?: string;
   /** Called each time the API accepts the read. */
   onOpen: () => void;
 }
@@ -105,13 +102,12 @@ export async function logs(
       reconnection.refusalDelay = null;
     },
   };
-  let cursor: string | undefined;
   let reconnectDelay = INITIAL_LOG_RECONNECT_DELAY_MS;
   while (true) {
-    let state: LogStreamState | null;
+    let didEnd: boolean | null;
     try {
-      state = await retryableLogStream(
-        () => streamLogsOnce(read, cursor),
+      didEnd = await retryableLogStream(
+        () => streamLogsOnce(read),
         runtime,
         reconnectDelay,
       );
@@ -122,18 +118,18 @@ export async function logs(
       continue;
     }
     reconnectDelay = nextDelay(reconnectDelay);
-    if (!state) continue;
-    if (state.didEnd || !read.follow) return;
-    cursor = state.cursor;
+    if (didEnd === null) continue;
+    if (didEnd || !read.follow) return;
     await runtime.sleep(reconnectDelay);
   }
 }
 
+/** Whether the logs ended, or null when the read failed and is worth another. */
 async function retryableLogStream(
-  stream: () => Promise<LogStreamState>,
+  stream: () => Promise<boolean>,
   runtime: Runtime,
   delay: number,
-): Promise<LogStreamState | null> {
+): Promise<boolean | null> {
   try {
     return await stream();
   } catch (error) {
@@ -152,14 +148,12 @@ const CLOSING_LOG_EVENTS = new Map<string, MessageKey | null>([
   ["not_deployed", "logsNotDeployed"],
 ]);
 
-async function streamLogsOnce(
-  read: LogRead,
-  cursor?: string,
-): Promise<LogStreamState> {
+/** Prints one stream of logs. Whether the logs ended, rather than the stream alone. */
+async function streamLogsOnce(read: LogRead): Promise<boolean> {
   const { runtime, options } = read;
   const request = {
     follow: read.follow,
-    lastEventId: cursor,
+    lastEventId: read.cursor,
     onOpen: read.onOpen,
   };
   let count = 0;
@@ -171,12 +165,12 @@ async function streamLogsOnce(
       const notice = key ?? (count === 0 && !read.follow ? "logsEmpty" : null);
       if (notice && !options.json)
         runtime.ui.message("info", message(notice, options.lang));
-      return { cursor, didEnd: true };
+      return true;
     }
     if (event.event !== "log") continue;
     const log = event.data;
     if (!isLogData(log)) throw new CliError("invalid_log_event");
-    cursor = event.id ?? cursor;
+    read.cursor = event.id ?? read.cursor;
     count += 1;
     result(
       runtime,
@@ -186,7 +180,7 @@ async function streamLogsOnce(
       () => printLog(runtime, log),
     );
   }
-  return { cursor, didEnd: false };
+  return false;
 }
 
 /**
