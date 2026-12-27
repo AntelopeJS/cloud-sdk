@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { describe, test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import { CloudApiError } from "@antelopejs/cloud-sdk/errors";
+import { writeProjectConfig } from "../src/config.js";
 import { describeFailure } from "../src/error-messages.js";
 import {
+  config,
   fixture,
   run,
   runFailure,
@@ -19,11 +22,15 @@ const SERVER_WORDING =
 
 const FEATURES = "GET /api/cloud/features";
 const UNRECORDED = '"type":"deploy_message_unrecorded"';
+const ARRIVAL_LIMIT_MS = 2_000;
+const ARRIVAL_POLL_MS = 5;
+const REFUSAL_DELIVERY_MS = 100;
 
-/** What the mock API says of upload labels. */
+/** What the mock API says of upload labels, and what it waits for to say it. */
 interface LabelSupport {
   features: string[] | null;
   refusesUploadFields: boolean;
+  beforeFeatures?: () => Promise<void>;
 }
 
 /** Runs `body` against an API with `support`, then restores the default one. */
@@ -34,6 +41,7 @@ async function against<T>(
   const saved: LabelSupport = {
     features: state.features,
     refusesUploadFields: state.refusesUploadFields,
+    beforeFeatures: state.beforeFeatures,
   };
   Object.assign(state, support);
   try {
@@ -57,6 +65,16 @@ async function deployFrom(
     requests: state.requests.slice(requestStart),
     output: current.output,
   };
+}
+
+/** Whether `request` reaches the API, after its first `start`, in time. */
+async function arrives(request: string, start: number): Promise<boolean> {
+  const deadline = Date.now() + ARRIVAL_LIMIT_MS;
+  while (!state.requests.includes(request, start)) {
+    if (Date.now() > deadline) return false;
+    await delay(ARRIVAL_POLL_MS);
+  }
+  return true;
 }
 
 function uploadsOf(requests: string[]): string[] {
@@ -179,6 +197,52 @@ describe("deploy --message", () => {
     assert.equal(
       told?.reason,
       "Décrivez cette version en une ligne de 200 caractères au plus, sans caractère de contrôle.",
+    );
+  });
+});
+
+describe("the reads deploy starts with", () => {
+  test("asks for the project without waiting for the features", async () => {
+    const requestStart = state.requests.length;
+    let isProjectAsked = false;
+    await against(
+      {
+        features: ["builds.upload-history"],
+        refusesUploadFields: false,
+        beforeFeatures: async () => {
+          isProjectAsked = await arrives(
+            "GET /api/cloud/projects/project-1",
+            requestStart,
+          );
+        },
+      },
+      () => deployFrom([]),
+    );
+    assert.ok(isProjectAsked);
+  });
+
+  test("says the message is not recorded before a project refused ahead of the features fails it", async () => {
+    const current = await fixture();
+    await writeProjectConfig(current.root, { ...config(), project: "quota" });
+    const requestStart = state.requests.length;
+    await against(
+      {
+        features: [],
+        refusesUploadFields: true,
+        beforeFeatures: async () => {
+          await arrives("GET /api/cloud/projects/quota", requestStart);
+          await delay(REFUSAL_DELIVERY_MS);
+        },
+      },
+      () =>
+        assert.rejects(
+          run(current.runtime, ["--json", "--yes", "deploy", "-m", "Fix it"]),
+          (error) => error instanceof CloudApiError && error.status === 429,
+        ),
+    );
+    assert.equal(
+      current.output.filter((line) => line.includes(UNRECORDED)).length,
+      1,
     );
   });
 });
