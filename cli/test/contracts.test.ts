@@ -423,6 +423,19 @@ describe("contracts: SSE, binary errors and messages", () => {
     assert.equal(jsonAt(error, "error", "code"), "commander.unknownCommand");
   });
 
+  test("reads --json in a group of short flags, but not in the value of one", async () => {
+    for (const flags of ["-yj", "-jy", "-qj"]) {
+      const result = await runBinary([flags, "deplyo"]);
+      assert.equal(
+        jsonAt(parseJson(result.stderr), "error", "code"),
+        "commander.unknownCommand",
+        flags,
+      );
+    }
+    const message = await runBinary(["deploy", "-mj", "--port", "0"]);
+    assert.match(message.stderr, /Invalid port "0"\n/);
+  });
+
   test("emits a localized structured quota error from the real binary", async () => {
     const current = await fixture();
     await writeProjectConfig(current.root, {

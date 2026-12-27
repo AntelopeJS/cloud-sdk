@@ -46,6 +46,8 @@ function exitingOf(cause: unknown): ExitingError {
 const OUTPUT_VERSION = 1;
 const COMMANDER_PREFIX = "commander.";
 const JSON_FLAGS = ["--json", "-j"];
+/** `-j` in a group of short flags, as `-yj`: only after flags that take no value. */
+const GROUPED_JSON_FLAG = /^-[fqvy]*j/;
 const LANG_FLAG = "--lang";
 const LANG_ASSIGNMENT = `${LANG_FLAG}=`;
 const VERBOSE_FLAG = "--verbose";
@@ -133,7 +135,9 @@ function exitOnBrokenPipe(): void {
 }
 
 const args = normalizeVerboseArguments(process.argv.slice(2));
-const isJson = optionArguments(args).some((arg) => JSON_FLAGS.includes(arg));
+const isJson = optionArguments(args).some(
+  (arg) => JSON_FLAGS.includes(arg) || GROUPED_JSON_FLAG.test(arg),
+);
 const program = createCloudCommand().name(commandName());
 
 function language(): string | undefined {
