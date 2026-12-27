@@ -120,6 +120,25 @@ describe("logs when the connection breaks", () => {
     assert.deepEqual(resumedFrom, [undefined, "c1"]);
   });
 
+  test("a live follow outlasts a 503 of a restarting API, one that never opened does not", async () => {
+    const unavailable: Answer = (response) =>
+      json(response, 503, { error: "unavailable" });
+    const current = await fixture();
+    const resumedFrom = followAnswers([
+      stream(line("c1", "before the restart")),
+      unavailable,
+      stream(frame("end", {})),
+    ]);
+    await run(current.runtime, ["logs", "web", "-f"]);
+    assert.deepEqual(resumedFrom, [undefined, "c1", "c1"]);
+
+    const refusedFrom = followAnswers([unavailable, stream(frame("end", {}))]);
+    await assert.rejects(run(current.runtime, ["logs", "web", "-f"]), {
+      status: 503,
+    });
+    assert.equal(refusedFrom.length, 1);
+  });
+
   test("a read without -f reports the failure instead of retrying it", async () => {
     const current = await fixture();
     let reads = 0;

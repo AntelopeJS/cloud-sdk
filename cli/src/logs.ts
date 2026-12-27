@@ -6,7 +6,7 @@ import {
 import { CliError } from "./errors.js";
 import { isRecord, isString } from "./guards.js";
 import { type MessageKey, message } from "./i18n.js";
-import { isNetworkFailure } from "./network.js";
+import { isNetworkFailure, isServerFault } from "./network.js";
 import { result } from "./output.js";
 import { printableLines } from "./printable.js";
 import { serviceByName } from "./project.js";
@@ -62,9 +62,12 @@ function nextDelay(delay: number): number {
   return Math.min(delay * 2, MAX_LOG_RECONNECT_DELAY_MS);
 }
 
-function isTooManyRequests(error: unknown): error is CloudApiError {
+/** A refusal a live follow waits out: every stream slot taken, or an API restarting. */
+function isPassingRefusal(cause: unknown): boolean {
   return (
-    error instanceof CloudApiError && error.status === TOO_MANY_REQUESTS_STATUS
+    isServerFault(cause) ||
+    (cause instanceof CloudApiError &&
+      cause.status === TOO_MANY_REQUESTS_STATUS)
   );
 }
 
@@ -112,7 +115,7 @@ export async function logs(
     try {
       didEnd = await retryableLogStream(read, reconnectDelay);
     } catch (error) {
-      if (!read.follow || !(reconnection.wasLive && isTooManyRequests(error)))
+      if (!read.follow || !(reconnection.wasLive && isPassingRefusal(error)))
         throw error;
       await runtime.sleep(refusalWait(reconnection));
       continue;

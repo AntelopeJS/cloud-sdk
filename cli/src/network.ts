@@ -1,3 +1,4 @@
+import { CloudApiError } from "@antelopejs/cloud-sdk/errors";
 import { CliError } from "./errors.js";
 import { isRecord, isString } from "./guards.js";
 
@@ -17,6 +18,13 @@ export function isNetworkFailure(cause: unknown): boolean {
     isFetchFailure(cause) ||
     (cause instanceof CliError && cause.code === NETWORK_ERROR)
   );
+}
+
+const SERVER_ERROR_STATUS = 500;
+
+/** A request the API could not handle, as while it restarts: no answer to what was asked. */
+export function isServerFault(cause: unknown): boolean {
+  return cause instanceof CloudApiError && cause.status >= SERVER_ERROR_STATUS;
 }
 
 /**

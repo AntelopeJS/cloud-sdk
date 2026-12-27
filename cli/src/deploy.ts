@@ -22,6 +22,7 @@ import { CliError } from "./errors.js";
 import { createFirstDeployment } from "./first-deploy.js";
 import { format, message } from "./i18n.js";
 import { asInvoked } from "./invocation.js";
+import { isServerFault } from "./network.js";
 import { feedback, record } from "./output.js";
 import { DeployProgress, progressData, TERMINAL_STATUSES } from "./progress.js";
 import {
@@ -136,7 +137,8 @@ function detach(run: DeployRun, followed: Followed): void {
 /**
  * Reads one progress stream until the deployment ends or the stream closes.
  * The terminal status, or null when the stream closed first — the server
- * closes it on its own restarts and on revoked access.
+ * closes it on its own restarts and on revoked access — or when a restarting
+ * server could not open it.
  */
 async function readProgress(
   run: DeployRun,
@@ -151,7 +153,8 @@ async function readProgress(
       if (event.event === "error") return null;
     }
   } catch (error) {
-    if (signal.aborted || error instanceof CloudApiError) throw error;
+    const isRefused = error instanceof CloudApiError && !isServerFault(error);
+    if (signal.aborted || isRefused) throw error;
     return null;
   }
   return null;

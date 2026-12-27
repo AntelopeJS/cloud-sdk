@@ -344,4 +344,26 @@ describe("C5: deploy progress failures and reconnects", () => {
     await run(current.runtime, ["--json", "deploy"]);
     assert.equal(opened, 2);
   });
+
+  test("reopens a progress stream the restarting API refuses with a 503, but not one it denies", async () => {
+    for (const [status, answers] of [
+      [503, 3],
+      [404, 2],
+    ] as const) {
+      const current = await fixture();
+      let opened = 0;
+      routes[PROGRESS_PATH] = (request, response) => {
+        opened += 1;
+        if (opened === 1)
+          return sse(frame("state", { status: "queued" }))(request, response);
+        if (opened === 2)
+          return reply(status, { error: "refused" })(request, response);
+        return sse(SUCCEEDING_PROGRESS)(request, response);
+      };
+      const deploy = run(current.runtime, ["deploy"]);
+      if (status === 404) await assert.rejects(deploy, { status });
+      else await deploy;
+      assert.equal(opened, answers);
+    }
+  });
 });
