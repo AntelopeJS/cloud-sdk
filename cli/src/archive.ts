@@ -8,6 +8,7 @@ import {
   stat,
 } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { Transform } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { createGzip } from "node:zlib";
 import ignore, { type Ignore } from "ignore";
@@ -53,6 +54,7 @@ const ENTRY_MTIME = new Date(0);
 const BYTES_PER_MIB = 1024 * 1024;
 const BYTES_PER_GIB = 1024 * BYTES_PER_MIB;
 const SIZE_DIGITS = 1;
+const GZIP_BLOCK_BYTES = 64 * 1024;
 
 /** The bounds an upload must fit before it is sent. */
 export interface SourceLimits {
@@ -291,6 +293,31 @@ function assertFolderFits(files: PackedFile[], limits: SourceLimits): void {
 }
 
 /**
+ * Joins chunks into blocks of at most 64 KiB, as gzip makes one trip to the
+ * thread pool per chunk. A chunk of that size or more goes through uncopied.
+ */
+function inBlocks(): Transform {
+  let held: Buffer[] = [];
+  let heldBytes = 0;
+  return new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      if (heldBytes + chunk.length > GZIP_BLOCK_BYTES) {
+        this.push(Buffer.concat(held));
+        held = [];
+        heldBytes = 0;
+      }
+      if (chunk.length >= GZIP_BLOCK_BYTES) return done(null, chunk);
+      held.push(chunk);
+      heldBytes += chunk.length;
+      done();
+    },
+    flush(done) {
+      done(null, Buffer.concat(held));
+    },
+  });
+}
+
+/**
  * The service folder as a gzipped tar archive. With `dockerfile`, that file
  * is packed as the archive's `Dockerfile`, in place of the folder's own. A
  * link that stays inside the folder is packed as a link.
@@ -342,7 +369,7 @@ export async function createSourceArchive(
     limits,
   );
   const archive = pack();
-  const compressed = buffer(archive.pipe(createGzip()));
+  const compressed = buffer(archive.pipe(inBlocks()).pipe(createGzip()));
   for (const { name, path, stats, linkname } of entries) {
     const header = { name, mode: stats.mode, mtime: ENTRY_MTIME };
     if (linkname !== null) {
