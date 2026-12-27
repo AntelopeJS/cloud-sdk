@@ -139,6 +139,18 @@ describe("contracts", () => {
     await assert.rejects(readProjectConfig(root), /invalid_project_config/);
   });
 
+  test("rejects a project config that is not JSON as an invalid one", async () => {
+    const root = await mkdtemp(join(tmpdir(), "cloud-config-"));
+    await mkdir(join(root, ".antelope"));
+    await writeFile(
+      join(root, ".antelope", "cloud.json"),
+      '{\n<<<<<<< HEAD\n  "workspace": "w"\n',
+    );
+    await assert.rejects(readProjectConfig(root), {
+      code: "invalid_project_config",
+    });
+  });
+
   test("honours .cloudignore in deterministic tarballs", async (t) => {
     const root = await mkdtemp(join(tmpdir(), "cloud-archive-"));
     await mkdir(join(root, "ignored"));
