@@ -14,6 +14,7 @@ import ignore, { type Ignore } from "ignore";
 import { pack } from "tar-stream";
 import {
   DEFAULT_IGNORES,
+  existingPath,
   isInDefaultIgnores,
   isOutside,
 } from "./containment.js";
@@ -145,8 +146,9 @@ function isLeftOut(filter: Ignore, name: string): boolean {
  * check a path such as `../../.ssh/id_ed25519`, or one through a symlinked
  * folder, would pack a file of the deployer's machine into the upload.
  *
- * @throws CliError `service_path_outside_project` when the path leaves the
- * folder, `dockerfile_left_out` when the upload leaves out the file it names
+ * @throws CliError `dockerfile_missing` when there is no such file,
+ * `service_path_outside_project` when the path leaves the folder,
+ * `dockerfile_left_out` when the upload leaves out the file it names
  * or the one it links to.
  */
 async function containedDockerfile(
@@ -155,7 +157,10 @@ async function containedDockerfile(
   filter: Ignore,
 ): Promise<string> {
   const path = join(root, dockerfile);
-  const [folder, target] = await Promise.all([realpath(root), realpath(path)]);
+  const [folder, target] = await Promise.all([
+    realpath(root),
+    existingPath(path, "dockerfile_missing", dockerfile),
+  ]);
   if (isOutside(root, path) || isOutside(folder, target) || target === folder)
     throw new CliError("service_path_outside_project", dockerfile);
   const names = [relative(root, path), relative(folder, target)].map(tarName);

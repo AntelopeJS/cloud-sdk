@@ -1,5 +1,6 @@
 import { lstat, realpath } from "node:fs/promises";
 import { isAbsolute, normalize, relative, sep } from "node:path";
+import { CliError } from "./errors.js";
 
 /** Folders every upload leaves out, at any depth. */
 export const DEFAULT_IGNORES = [".git", "node_modules", ".antelope"];
@@ -15,6 +16,25 @@ export function isInDefaultIgnores(path: string): boolean {
 export function isOutside(folder: string, path: string): boolean {
   const inside = relative(folder, path);
   return inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside);
+}
+
+/**
+ * The real path of what exists at `path`, its links followed.
+ *
+ * @throws CliError `code`, naming the path as `shown`, when nothing is there
+ */
+export async function existingPath(
+  path: string,
+  code: string,
+  shown: string,
+): Promise<string> {
+  try {
+    return await realpath(path);
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT")
+      throw new CliError(code, { detail: shown, cause: error });
+    throw error;
+  }
 }
 
 /**
