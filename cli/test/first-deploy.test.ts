@@ -296,6 +296,21 @@ describe("first deploy refusals and retries", () => {
     await assert.rejects(readProjectConfig(current.root));
   });
 
+  test("does not say the folder is linked when the platform fails before it is", async () => {
+    api.projectReplies.push({
+      status: 503,
+      body: "cloud.errors.infra.unavailable",
+    });
+    const current = await scripted("fresh");
+    await assert.rejects(run(current.runtime, ["--yes", "deploy"]), (error) => {
+      assert.match(told(error), /platform is unavailable/);
+      assert.doesNotMatch(told(error), /linked/);
+      assert.doesNotMatch(told(error, "fr"), /associé/);
+      return true;
+    });
+    await assert.rejects(readProjectConfig(current.root));
+  });
+
   test("retries a public name another application holds", async () => {
     api.serviceReplies.push({
       status: 409,

@@ -9,6 +9,7 @@ import { formatDuration } from "../src/progress.js";
 import { jsonAt, parseJson, textAt } from "./json.js";
 import {
   HISTORY_PATH,
+  PROJECT_PATH,
   PROVISIONING_PATH,
   fixture,
   provisioning,
@@ -24,6 +25,9 @@ import {
 } from "./ux-fixture.js";
 
 serveMockApi();
+
+/** Long enough for the headers of an answer to arrive before its connection is cut. */
+const CUT_DELAY_MS = 50;
 
 describe("readable errors", () => {
   test("local failure codes read as problems in both languages", () => {
@@ -53,6 +57,20 @@ describe("readable errors", () => {
     );
     assert.equal(offline?.title, "Cannot reach AntelopeJS Cloud");
     assert.deepEqual(offline?.details, ["ECONNREFUSED"]);
+  });
+
+  test("an answer cut before its end is told as a network failure, not as undici words it", async () => {
+    const current = await fixture();
+    routes[PROJECT_PATH] = (_, response) => {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.write('{"id":');
+      setTimeout(() => response.destroy(), CUT_DELAY_MS);
+    };
+    const result = await runBinary(["--json", "status"], current);
+    assert.equal(result.status, 1);
+    const error = parseJson(result.stderr);
+    assert.equal(jsonAt(error, "error", "code"), "network_error");
+    assert.match(textAt(error, "error", "message"), /Cannot reach/);
   });
 
   test("a deleted project points to link or a new deploy", () => {

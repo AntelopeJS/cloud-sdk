@@ -1,8 +1,12 @@
-import { type CloudApi, CloudApiError } from "@antelopejs/cloud-sdk";
+import {
+  type CloudApi,
+  CloudApiError,
+  InvalidApiResponseError,
+} from "@antelopejs/cloud-sdk";
 import { CliError } from "./errors.js";
 import { isRecord, isString } from "./guards.js";
 import { type MessageKey, message } from "./i18n.js";
-import { isNetworkFailure } from "./network.js";
+import { isNetworkFailure, isServerFault } from "./network.js";
 import { result } from "./output.js";
 import { printableLines } from "./printable.js";
 import { serviceByName } from "./project.js";
@@ -34,12 +38,7 @@ export interface LogData {
   instance: string | null;
 }
 
-interface LogStreamState {
-  cursor?: string;
-  didEnd: boolean;
-}
-
-/** What one read of the log stream is for. */
+/** What one read of the log stream is for, and how far it got. */
 interface LogRead {
   runtime: Runtime;
   options: GlobalOptions;
@@ -47,6 +46,8 @@ interface LogRead {
   serviceId: string;
   serviceName: string;
   follow: boolean;
+  /** The last line printed: kept when the stream breaks, so the next read resumes after it. */
+  cursor?: string;
   /** Called each time the API accepts the read. */
   onOpen: () => void;
 }
@@ -61,9 +62,12 @@ function nextDelay(delay: number): number {
   return Math.min(delay * 2, MAX_LOG_RECONNECT_DELAY_MS);
 }
 
-function isTooManyRequests(error: unknown): error is CloudApiError {
+/** A refusal a live follow waits out: every stream slot taken, or an API restarting. */
+function isPassingRefusal(cause: unknown): boolean {
   return (
-    error instanceof CloudApiError && error.status === TOO_MANY_REQUESTS_STATUS
+    isServerFault(cause) ||
+    (cause instanceof CloudApiError &&
+      cause.status === TOO_MANY_REQUESTS_STATUS)
   );
 }
 
@@ -105,43 +109,39 @@ export async function logs(
       reconnection.refusalDelay = null;
     },
   };
-  let cursor: string | undefined;
   let reconnectDelay = INITIAL_LOG_RECONNECT_DELAY_MS;
   while (true) {
-    let state: LogStreamState | null;
+    let didEnd: boolean | null;
     try {
-      state = await retryableLogStream(
-        () => streamLogsOnce(read, cursor),
-        runtime,
-        reconnectDelay,
-      );
+      didEnd = await retryableLogStream(read, reconnectDelay);
     } catch (error) {
-      if (!read.follow || !(reconnection.wasLive && isTooManyRequests(error)))
+      if (!read.follow || !(reconnection.wasLive && isPassingRefusal(error)))
         throw error;
       await runtime.sleep(refusalWait(reconnection));
       continue;
     }
     reconnectDelay = nextDelay(reconnectDelay);
-    if (!state) continue;
-    if (state.didEnd || !read.follow) return;
-    cursor = state.cursor;
+    if (didEnd === null) continue;
+    if (didEnd || !read.follow) return;
     await runtime.sleep(reconnectDelay);
   }
 }
 
+/** Whether the logs ended, or null when a follow lost its connection and is worth another read. */
 async function retryableLogStream(
-  stream: () => Promise<LogStreamState>,
-  runtime: Runtime,
+  read: LogRead,
   delay: number,
-): Promise<LogStreamState | null> {
+): Promise<boolean | null> {
   try {
-    return await stream();
+    return await streamLogsOnce(read);
   } catch (error) {
     const isFatal =
+      !read.follow ||
       error instanceof CloudApiError ||
+      error instanceof InvalidApiResponseError ||
       (error instanceof CliError && !isNetworkFailure(error));
     if (isFatal) throw error;
-    await runtime.sleep(delay);
+    await read.runtime.sleep(delay);
     return null;
   }
 }
@@ -152,14 +152,12 @@ const CLOSING_LOG_EVENTS = new Map<string, MessageKey | null>([
   ["not_deployed", "logsNotDeployed"],
 ]);
 
-async function streamLogsOnce(
-  read: LogRead,
-  cursor?: string,
-): Promise<LogStreamState> {
+/** Prints one stream of logs. Whether the logs ended, rather than the stream alone. */
+async function streamLogsOnce(read: LogRead): Promise<boolean> {
   const { runtime, options } = read;
   const request = {
     follow: read.follow,
-    lastEventId: cursor,
+    lastEventId: read.cursor,
     onOpen: read.onOpen,
   };
   let count = 0;
@@ -171,12 +169,12 @@ async function streamLogsOnce(
       const notice = key ?? (count === 0 && !read.follow ? "logsEmpty" : null);
       if (notice && !options.json)
         runtime.ui.message("info", message(notice, options.lang));
-      return { cursor, didEnd: true };
+      return true;
     }
     if (event.event !== "log") continue;
     const log = event.data;
     if (!isLogData(log)) throw new CliError("invalid_log_event");
-    cursor = event.id ?? cursor;
+    read.cursor = event.id ?? read.cursor;
     count += 1;
     result(
       runtime,
@@ -186,7 +184,7 @@ async function streamLogsOnce(
       () => printLog(runtime, log),
     );
   }
-  return { cursor, didEnd: false };
+  return false;
 }
 
 /**

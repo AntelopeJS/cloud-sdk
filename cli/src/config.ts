@@ -164,12 +164,22 @@ export async function findProjectRoot(start: string): Promise<string> {
   return root;
 }
 
+/** The project link a text holds; null when it is not JSON, or not a link. */
+function projectConfigOf(text: string): ProjectConfig | null {
+  try {
+    const value: unknown = JSON.parse(text);
+    return isProjectConfig(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** @throws CliError `invalid_project_config` when the file does not hold a link. */
 export async function readProjectConfig(root: string): Promise<ProjectConfig> {
-  const value: unknown = JSON.parse(
-    await readFile(join(root, PROJECT_CONFIG_PATH), "utf8"),
-  );
-  if (!isProjectConfig(value)) throw new CliError("invalid_project_config");
-  return value;
+  const text = await readFile(join(root, PROJECT_CONFIG_PATH), "utf8");
+  const config = projectConfigOf(text);
+  if (config === null) throw new CliError("invalid_project_config");
+  return config;
 }
 
 export async function writeProjectConfig(

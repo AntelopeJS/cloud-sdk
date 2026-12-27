@@ -345,6 +345,26 @@ describe("revisions a rollback accepts", () => {
     );
   });
 
+  test("a second rollback goes further back, never to the newer revision just left", async () => {
+    const current = await fixture();
+    const [left, serving, earlier] = history.revisions;
+    routes[HISTORY_PATH] = reply(200, {
+      desiredRevisionId: "rev-b",
+      revisions: [
+        { ...left, isDesired: false, canRollback: true },
+        { ...serving, isDesired: true, canRollback: false },
+        { ...earlier, canRollback: true },
+      ],
+    });
+    routes["POST /api/cloud/services/service-web/deployments/rev-a/rollback"] =
+      reply(200, { revisionId: "rev-a", status: "changed" });
+    await run(current.runtime, ["--yes", "rollback", "web"]);
+    assert.deepEqual(
+      requests.filter((request) => request.startsWith("POST ")),
+      ["POST /api/cloud/services/service-web/deployments/rev-a/rollback"],
+    );
+  });
+
   test("--json carries the full commit and whether rollback accepts each id", async () => {
     const current = await fixture();
     routes[HISTORY_PATH] = reply(200, history);
