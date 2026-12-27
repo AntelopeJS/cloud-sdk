@@ -106,11 +106,7 @@ export async function logs(
   while (true) {
     let didEnd: boolean | null;
     try {
-      didEnd = await retryableLogStream(
-        () => streamLogsOnce(read),
-        runtime,
-        reconnectDelay,
-      );
+      didEnd = await retryableLogStream(read, reconnectDelay);
     } catch (error) {
       if (!read.follow || !(reconnection.wasLive && isTooManyRequests(error)))
         throw error;
@@ -124,20 +120,20 @@ export async function logs(
   }
 }
 
-/** Whether the logs ended, or null when the read failed and is worth another. */
+/** Whether the logs ended, or null when a follow lost its connection and is worth another read. */
 async function retryableLogStream(
-  stream: () => Promise<boolean>,
-  runtime: Runtime,
+  read: LogRead,
   delay: number,
 ): Promise<boolean | null> {
   try {
-    return await stream();
+    return await streamLogsOnce(read);
   } catch (error) {
     const isFatal =
+      !read.follow ||
       error instanceof CloudApiError ||
       (error instanceof CliError && !isNetworkFailure(error));
     if (isFatal) throw error;
-    await runtime.sleep(delay);
+    await read.runtime.sleep(delay);
     return null;
   }
 }

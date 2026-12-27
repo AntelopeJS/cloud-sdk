@@ -117,4 +117,20 @@ describe("logs when the connection breaks", () => {
 
     assert.deepEqual(resumedFrom, [undefined, "c1"]);
   });
+
+  test("a read without -f reports the failure instead of retrying it", async () => {
+    const current = await fixture();
+    let reads = 0;
+    routes[LOGS_PATH] = (request, response) => {
+      reads += 1;
+      if (reads === 1) return void request.socket.destroy();
+      stream(frame("end", {}))(response);
+    };
+
+    await assert.rejects(run(current.runtime, ["logs", "web"]), {
+      code: "network_error",
+    });
+
+    assert.equal(reads, 1);
+  });
 });
