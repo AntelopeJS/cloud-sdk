@@ -60,12 +60,15 @@ export function normalizedApiUrl(value: string): string {
   return url.href.replace(/\/$/, "");
 }
 
-/** Milliseconds to follow a deployment, from `--timeout` in minutes. */
+/** The longest delay a Node.js timer holds, 24.8 days: a longer one fires at once. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
+
+/** Milliseconds to follow a deployment, from `--timeout` in minutes: 24.8 days at most. */
 export function timeoutOf(value: string | undefined): number {
   const minutes = Number(value ?? DEFAULT_DEPLOY_TIMEOUT_MINUTES);
   if (!Number.isFinite(minutes) || minutes <= 0)
     throw new CliError("invalid_timeout", value);
-  return minutes * MINUTE_MS;
+  return Math.min(minutes * MINUTE_MS, MAX_TIMER_MS);
 }
 
 /** Whether a port given as text is a whole number from 1 to 65535. */

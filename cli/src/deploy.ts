@@ -22,6 +22,7 @@ import { CliError } from "./errors.js";
 import { createFirstDeployment } from "./first-deploy.js";
 import { format, message } from "./i18n.js";
 import { asInvoked } from "./invocation.js";
+import { isServerFault } from "./network.js";
 import { feedback, record } from "./output.js";
 import { DeployProgress, progressData, TERMINAL_STATUSES } from "./progress.js";
 import {
@@ -50,8 +51,8 @@ import {
 import { timeoutOf } from "./validation.js";
 import { ensureWorkspaceReady } from "./workspace.js";
 
-/** Times a progress stream that closed early is reopened before giving up. */
-const MAX_STREAM_RECONNECTS = 3;
+/** Progress streams in a row that may close without telling anything. */
+const MAX_SILENT_STREAMS = 3;
 const STREAM_RECONNECT_DELAY_MS = 1_000;
 const SUCCEEDED = "succeeded";
 const FAILED = "failed";
@@ -135,26 +136,29 @@ function detach(run: DeployRun, followed: Followed): void {
 
 /**
  * Reads one progress stream until the deployment ends or the stream closes.
- * The terminal status, or null when the stream closed first — the server
- * closes it on its own restarts and on revoked access.
+ * The status is null when the stream closed first — the server closes it on
+ * its own restarts and on revoked access — or when a restarting server could
+ * not open it.
  */
 async function readProgress(
   run: DeployRun,
   followed: Followed,
   signal: AbortSignal,
-): Promise<string | null> {
+): Promise<{ status: string | null; isSilent: boolean }> {
+  let isSilent = true;
   try {
     for await (const event of run.api.progress(followed.deploymentId, signal)) {
+      isSilent = false;
       showEvent(run, followed, event);
       const status = progressData(event).status;
-      if (status && TERMINAL_STATUSES.has(status)) return status;
-      if (event.event === "error") return null;
+      if (status && TERMINAL_STATUSES.has(status)) return { status, isSilent };
+      if (event.event === "error") break;
     }
   } catch (error) {
-    if (signal.aborted || error instanceof CloudApiError) throw error;
-    return null;
+    const isRefused = error instanceof CloudApiError && !isServerFault(error);
+    if (signal.aborted || isRefused) throw error;
   }
-  return null;
+  return { status: null, isSilent };
 }
 
 function showEvent(run: DeployRun, followed: Followed, event: SseEvent): void {
@@ -174,12 +178,15 @@ async function follow(run: DeployRun, followed: Followed): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), run.timeoutMs);
   try {
-    for (let attempt = 0; attempt <= MAX_STREAM_RECONNECTS; attempt += 1) {
-      if (attempt > 0) await run.runtime.sleep(STREAM_RECONNECT_DELAY_MS);
-      const status = await readProgress(run, followed, controller.signal);
-      if (status) return status;
+    let silentStreams = 0;
+    while (true) {
+      const read = await readProgress(run, followed, controller.signal);
+      if (read.status) return read.status;
+      silentStreams = read.isSilent ? silentStreams + 1 : 0;
+      if (silentStreams > MAX_SILENT_STREAMS)
+        throw new CliError("deployment_stream_ended", followed.service.name);
+      await run.runtime.sleep(STREAM_RECONNECT_DELAY_MS);
     }
-    throw new CliError("deployment_stream_ended", followed.service.name);
   } catch (error) {
     if (!controller.signal.aborted) throw error;
     throw timedOut(run, followed);

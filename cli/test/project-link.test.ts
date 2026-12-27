@@ -272,6 +272,27 @@ describe("the folder of a service", () => {
     });
   }
 
+  test("a folder or a Dockerfile that is gone is named with the link to fix, not as a system error", async () => {
+    const { root, runtime } = await linkedTo("moved");
+    const folder = await refused(run(runtime, ["deploy"]));
+    assert.equal(folder.code, "service_path_missing");
+    assert.match(told(folder), /No folder \\"moved\\"/);
+    assert.match(told(folder, "fr"), /Aucun dossier « moved »/);
+    await folderOf(root, "moved");
+    await writeProjectConfig(root, {
+      ...CONFIG,
+      services: { web: { path: "moved", dockerfile: "web.Dockerfile" } },
+    });
+    const dockerfile = await refused(run(runtime, ["deploy"]));
+    assert.equal(dockerfile.code, "dockerfile_missing");
+    assert.match(told(dockerfile), /No Dockerfile \\"web\.Dockerfile\\"/);
+    assert.match(
+      told(dockerfile, "fr"),
+      /Aucun Dockerfile « web\.Dockerfile »/,
+    );
+    assert.equal(api.archive, null);
+  });
+
   test("a project kept in a node_modules folder deploys", async () => {
     const { root, runtime } = await linkedTo("web");
     const inner = join(root, "node_modules", "project");

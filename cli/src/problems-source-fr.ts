@@ -19,6 +19,20 @@ export const SOURCE_FR: ProblemTexts = {
       "Ou reprenez-le avec une ligne ! à la fin du .cloudignore, comme !frontend.Dockerfile",
     ],
   },
+  dockerfile_missing: {
+    title: "Aucun Dockerfile « {detail} » dans le dossier de service",
+    reason: "Le lien du projet .antelope/cloud.json le nomme.",
+    fixes: [
+      "Indiquez un autre Dockerfile : ajs-cloud link <projet> --service <nom>=<chemin> --dockerfile <nom>=<chemin>",
+    ],
+  },
+  service_path_missing: {
+    title: "Aucun dossier « {detail} » dans le projet",
+    reason: "Le lien du projet .antelope/cloud.json le nomme.",
+    fixes: [
+      "Indiquez le dossier où se trouve le service : ajs-cloud link <projet> --service <nom>=<chemin>",
+    ],
+  },
   service_path_left_out: {
     title: "L’envoi laisse de côté le dossier de service « {detail} »",
     reason:

@@ -17,7 +17,7 @@ This repository holds the two public npm packages of AntelopeJS Cloud:
 - `@antelopejs/cloud-sdk` in [`sdk/`](sdk/README.md) is a typed client for the AntelopeJS Cloud API. Its types are generated from the OpenAPI spec in `sdk/openapi/`, which the package also ships.
 - `@antelopejs/cloud` in [`cli/`](cli/README.md) is the command-line client, run as `ajs cloud`. It deploys a folder to AntelopeJS Cloud and operates it, through the SDK.
 
-Both need Node.js 22.12 or later.
+Both need Node.js 24 or later.
 
 ## Install
 
@@ -94,24 +94,21 @@ pnpm run check:hosts
 
 `pnpm run check:hosts` keeps private deployments out of this public repository:
 
-- `scripts/check-package-hosts.mjs` packs `sdk` and `cli` as `npm publish` would. It fails when a packed file says `staging` or names a host other than the production API, the app domain `antelopejs.io`, `github.com`, `registry.npmjs.org`, or a reserved documentation name such as `example.test`.
+- `scripts/check-package-hosts.mjs` packs `sdk` and `cli` as `npm publish` would. It fails when a packed file says `staging` or names a host other than the production API, the app domain `antelopejs.io`, `github.com`, `registry.npmjs.org`, `www.apache.org`, or a reserved documentation name such as `example.test`.
 - `scripts/check-repository-hosts.mjs` reads every tracked file, every line a commit added, and every commit message. It fails on a host of ours other than the production ones, a host whose name says staging, or a private-network host. It reads a host from a URL, from a name under an `antelopejs` domain, and from a private address or cluster name written without a scheme. It needs the whole history and refuses a shallow clone.
 
 CI runs both commands on every pull request and on every push to `main`.
 
 ## Release
 
-The **Release public npm package** workflow publishes one package per run, from `main` for the `latest` channel or from `next` for the `next` channel. It publishes with npm provenance through the shared `release-npm-public.yml` workflow of `AntelopeJS/.github`.
+The **Release** workflow publishes both packages through the shared `release-npm-public.yml` workflow of `AntelopeJS/.github`. A push publishes nothing:
 
-Each package's changelog starts from that package's last tag, `cloud-sdk-v<version>` or `cloud-cli-v<version>`. The workflow fails before it publishes when the package has no tag. A package releases only when a commit since its last tag changed its directory.
+- For a preview under the `next` dist-tag, a maintainer dispatches the workflow with `preview: true` from `main` or a `work/*` branch. It publishes the SDK, then the CLI. Set `package-directory` to `sdk` or `cli` to publish one of them.
+- For a stable version under the `latest` dist-tag, the organization's release train dispatches the workflow on `main`, the SDK before the CLI.
 
-The CLI depends on the SDK as `workspace:^`, which publishing turns into a `^` range of the SDK's current version, so release in this order:
+Each package's changelog starts from that package's last tag, `cloud-sdk-v<version>` or `cloud-cli-v<version>`. The CLI depends on the SDK as `workspace:~`, which publishing turns into a `~` range of the SDK version it is released with.
 
-1. Run the workflow with `package: sdk`.
-2. Check that the new version of `@antelopejs/cloud-sdk` is on npm.
-3. Run the workflow with `package: cli`.
-
-The CLI run fails before it publishes when no version of `@antelopejs/cloud-sdk` that matches its range is on npm. When a CLI change needs a new SDK release, release the SDK first.
+The organization's [release channels guide](https://github.com/AntelopeJS/.github/blob/main/CONTRIBUTING.md#release-channels) describes both paths.
 
 ## Part of AntelopeJS
 

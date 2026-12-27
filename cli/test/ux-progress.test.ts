@@ -25,6 +25,9 @@ import {
 
 serveMockApi();
 
+/** Long after a timer that overflowed would have fired: it does after 1 ms. */
+const SLOW_PROGRESS_MS = 200;
+
 const failsWhenCalled = (): never => {
   throw new Error(
     "the progress used the task in a way the test does not expect",
@@ -203,6 +206,17 @@ describe("C5: deploy progress on a terminal and its endings", () => {
     );
   });
 
+  test("a --timeout past what a timer holds waits, instead of ending at once", async () => {
+    const current = await fixture();
+    routes[PROGRESS_PATH] = (_, response) => {
+      response.writeHead(200, { "content-type": "text/event-stream" });
+      response.write(frame("state", { status: "queued" }));
+      setTimeout(() => response.end(SUCCEEDING_PROGRESS), SLOW_PROGRESS_MS);
+    };
+    await run(current.runtime, ["deploy", "--timeout", "40000"]);
+    assert.deepEqual(current.streams.stdout, ["https://web.example.test"]);
+  });
+
   test("Ctrl+C says the deployment keeps running and how to follow it", async (context) => {
     if (process.platform === "win32")
       return context.skip(
@@ -329,5 +343,47 @@ describe("C5: deploy progress failures and reconnects", () => {
     };
     await run(current.runtime, ["--json", "deploy"]);
     assert.equal(opened, 2);
+  });
+
+  test("follows through any number of streams that told something, and gives up after four silent ones in a row", async () => {
+    const queued = frame("state", { status: "queued" });
+    for (const [streams, isFollowed] of [
+      [[queued, queued, queued, queued, queued, SUCCEEDING_PROGRESS], true],
+      [[queued, "", "", "", "", SUCCEEDING_PROGRESS], false],
+    ] as const) {
+      const current = await fixture();
+      let opened = 0;
+      routes[PROGRESS_PATH] = (request, response) => {
+        const frames = streams[opened] ?? "";
+        opened += 1;
+        return sse(frames)(request, response);
+      };
+      const deploy = run(current.runtime, ["deploy"]);
+      if (isFollowed) await deploy;
+      else await assert.rejects(deploy, { code: "deployment_stream_ended" });
+      assert.equal(opened, isFollowed ? 6 : 5);
+    }
+  });
+
+  test("reopens a progress stream the restarting API refuses with a 503, but not one it denies", async () => {
+    for (const [status, answers] of [
+      [503, 3],
+      [404, 2],
+    ] as const) {
+      const current = await fixture();
+      let opened = 0;
+      routes[PROGRESS_PATH] = (request, response) => {
+        opened += 1;
+        if (opened === 1)
+          return sse(frame("state", { status: "queued" }))(request, response);
+        if (opened === 2)
+          return reply(status, { error: "refused" })(request, response);
+        return sse(SUCCEEDING_PROGRESS)(request, response);
+      };
+      const deploy = run(current.runtime, ["deploy"]);
+      if (status === 404) await assert.rejects(deploy, { status });
+      else await deploy;
+      assert.equal(opened, answers);
+    }
   });
 });
