@@ -101,17 +101,14 @@ CI runs both commands on every pull request and on every push to `main`.
 
 ## Release
 
-The **Release public npm package** workflow publishes one package per run, from `main` for the `latest` channel or from `next` for the `next` channel. It publishes with npm provenance through the shared `release-npm-public.yml` workflow of `AntelopeJS/.github`.
+The **Release** workflow publishes both packages through the shared `release-npm-public.yml` workflow of `AntelopeJS/.github`. A push publishes nothing:
 
-Each package's changelog starts from that package's last tag, `cloud-sdk-v<version>` or `cloud-cli-v<version>`. The workflow fails before it publishes when the package has no tag. A package releases only when a commit since its last tag changed its directory.
+- For a preview under the `next` dist-tag, a maintainer dispatches the workflow with `preview: true` from `main` or a `work/*` branch. It publishes the SDK, then the CLI. Set `package-directory` to `sdk` or `cli` to publish one of them.
+- For a stable version under the `latest` dist-tag, the organization's release train dispatches the workflow on `main`, the SDK before the CLI.
 
-The CLI depends on the SDK as `workspace:^`, which publishing turns into a `^` range of the SDK's current version, so release in this order:
+Each package's changelog starts from that package's last tag, `cloud-sdk-v<version>` or `cloud-cli-v<version>`. The CLI depends on the SDK as `workspace:~`, which publishing turns into a `~` range of the SDK version it is released with.
 
-1. Run the workflow with `package: sdk`.
-2. Check that the new version of `@antelopejs/cloud-sdk` is on npm.
-3. Run the workflow with `package: cli`.
-
-The CLI run fails before it publishes when no version of `@antelopejs/cloud-sdk` that matches its range is on npm. When a CLI change needs a new SDK release, release the SDK first.
+The organization's [release channels guide](https://github.com/AntelopeJS/.github/blob/main/CONTRIBUTING.md#release-channels) describes both paths.
 
 ## Part of AntelopeJS
 

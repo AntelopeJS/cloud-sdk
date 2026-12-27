@@ -379,7 +379,7 @@ strings, or fragments.
 ## Development
 
 The API client is `@antelopejs/cloud-sdk`. The CLI depends on it as
-`workspace:^`, so pnpm links `../sdk` in place of the published package, and
+`workspace:~`, so pnpm links `../sdk` in place of the published package, and
 `pnpm run sdk` builds it.
 `build` and `typecheck` run it first.
 
@@ -394,9 +394,10 @@ pnpm typecheck
 ### Publishing
 
 The package is published to the public npm registry as `@antelopejs/cloud`
-(`publishConfig.access` is `public`) by the `Release public npm package`
-workflow, with `package: cli`, after an `@antelopejs/cloud-sdk` version in the
-range the CLI depends on is on npm.
+(`publishConfig.access` is `public`) by the `Release` workflow, after the
+`@antelopejs/cloud-sdk` version it depends on. The
+[repository README](https://github.com/AntelopeJS/cloud-sdk#release) says how a
+preview and a stable version are released.
 
 `pnpm pack` shows what would be published: `dist/` (without source maps), this
 README and `package.json`.
