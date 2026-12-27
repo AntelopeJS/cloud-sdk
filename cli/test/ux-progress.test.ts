@@ -345,6 +345,26 @@ describe("C5: deploy progress failures and reconnects", () => {
     assert.equal(opened, 2);
   });
 
+  test("follows through any number of streams that told something, and gives up after four silent ones in a row", async () => {
+    const queued = frame("state", { status: "queued" });
+    for (const [streams, isFollowed] of [
+      [[queued, queued, queued, queued, queued, SUCCEEDING_PROGRESS], true],
+      [[queued, "", "", "", "", SUCCEEDING_PROGRESS], false],
+    ] as const) {
+      const current = await fixture();
+      let opened = 0;
+      routes[PROGRESS_PATH] = (request, response) => {
+        const frames = streams[opened] ?? "";
+        opened += 1;
+        return sse(frames)(request, response);
+      };
+      const deploy = run(current.runtime, ["deploy"]);
+      if (isFollowed) await deploy;
+      else await assert.rejects(deploy, { code: "deployment_stream_ended" });
+      assert.equal(opened, isFollowed ? 6 : 5);
+    }
+  });
+
   test("reopens a progress stream the restarting API refuses with a 503, but not one it denies", async () => {
     for (const [status, answers] of [
       [503, 3],
