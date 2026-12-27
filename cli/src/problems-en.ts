@@ -431,7 +431,6 @@ export const EN: ProblemTexts = {
   },
   "api.infraUnavailable": {
     title: "The deployment platform is unavailable right now",
-    reason: "The folder stays linked.",
     fixes: ["Run ajs-cloud deploy again later"],
   },
   "api.workspaceNotReady": {
