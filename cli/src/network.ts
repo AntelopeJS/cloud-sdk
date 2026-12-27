@@ -3,9 +3,12 @@ import { isRecord, isString } from "./guards.js";
 
 export const NETWORK_ERROR = "network_error";
 
+/** What undici says of a request that got no answer, and of an answer cut before its end. */
+const FETCH_FAILURES = new Set(["fetch failed", "terminated"]);
+
 /** A failed `fetch`: undici rejects with a `TypeError` carrying a cause. */
 export function isFetchFailure(error: unknown): error is Error {
-  return error instanceof TypeError && error.message === "fetch failed";
+  return error instanceof TypeError && FETCH_FAILURES.has(error.message);
 }
 
 /** A request that never got an answer, raw or already explained. */
