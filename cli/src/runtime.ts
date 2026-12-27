@@ -79,7 +79,7 @@ function openUrl(url: string): Promise<void> {
 export function defaultRuntime(): Runtime {
   return {
     cwd: process.cwd(),
-    configHome: process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"),
+    configHome: process.env.XDG_CONFIG_HOME || join(homedir(), ".config"),
     ui: getProcessUi(),
     tasks: getProcessTasks(),
     isInteractive: isInteractiveSession(),
