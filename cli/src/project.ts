@@ -1,7 +1,7 @@
 import { realpath } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
 import type { components } from "@antelopejs/cloud-sdk";
-import { isInDefaultIgnores } from "./containment.js";
+import { isInDefaultIgnores, isOutside } from "./containment.js";
 import { CliError } from "./errors.js";
 import type { ProjectConfig, ServiceLayout, ServicePath } from "./types.js";
 
@@ -92,17 +92,13 @@ export function selectedServiceNames(
   }
   const location = relative(root, resolve(cwd));
   if (location === "") return Object.keys(config.services).sort();
-  if (location.startsWith("..") || isAbsolute(location))
-    throw new CliError("outside_project");
+  if (isOutside(root, resolve(cwd))) throw new CliError("outside_project");
   const matches = Object.entries(config.services)
     .map(([name, service]): ResolvedServicePath => ({
       name,
       resolved: resolve(root, service.path),
     }))
-    .filter((entry) => {
-      const path = relative(entry.resolved, resolve(cwd));
-      return path === "" || (!path.startsWith("..") && !isAbsolute(path));
-    })
+    .filter((entry) => !isOutside(entry.resolved, resolve(cwd)))
     .sort((left, right) => right.resolved.length - left.resolved.length);
   const match = matches[0];
   if (!match) throw new CliError("service_path_not_found");
@@ -135,7 +131,7 @@ function splitAssignment(value: string, code: string): [string, string] {
 }
 
 function assertInside(path: string): void {
-  if (isAbsolute(path) || relative(".", path).startsWith("..")) {
+  if (isAbsolute(path) || isOutside(".", path)) {
     throw new CliError("service_path_outside_project", path);
   }
 }
@@ -253,11 +249,11 @@ export async function resolveServiceRoot(
   const root = await realpath(projectRoot);
   const written = resolve(root, servicePath);
   const serviceRoot = await realpath(written);
-  const path = relative(root, serviceRoot);
-  if (path.startsWith("..") || isAbsolute(path)) {
+  if (isOutside(root, serviceRoot)) {
     throw new CliError("service_path_outside_project", servicePath);
   }
-  if ([relative(root, written), path].some(isInDefaultIgnores))
+  const paths = [relative(root, written), relative(root, serviceRoot)];
+  if (paths.some(isInDefaultIgnores))
     throw new CliError("service_path_left_out", servicePath);
   return serviceRoot;
 }

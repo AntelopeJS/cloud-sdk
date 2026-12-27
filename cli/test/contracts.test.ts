@@ -3,6 +3,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  realpath,
   symlink,
   utimes,
   writeFile,
@@ -96,6 +97,19 @@ describe("contracts", () => {
     assert.throws(
       () => selectedServiceNames(shared, "/repo", "/repo/apps/api"),
       { code: "ambiguous_service_path" },
+    );
+  });
+
+  test("takes a folder whose name starts with two dots as inside the project", async () => {
+    const root = await realpath(await mkdtemp(join(tmpdir(), "cloud-dots-")));
+    const folder = join(root, "..site");
+    await mkdir(folder);
+    const services = parseServicePaths(["web=..site"]);
+    assert.deepEqual(services, { web: { path: "..site" } });
+    assert.equal(await resolveServiceRoot(root, "..site"), folder);
+    assert.deepEqual(
+      selectedServiceNames({ ...config(), services }, root, folder),
+      ["web"],
     );
   });
 
