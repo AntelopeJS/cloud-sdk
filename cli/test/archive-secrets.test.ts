@@ -314,13 +314,13 @@ describe("source archive: secrets behind a link of the folder", () => {
   test("leaves out what an env file links to, a template aside, and names it", async (t) => {
     const root = await linked(
       {
-        "secrets/prod [1]*": "SECRET=1",
+        "secrets/prod [1]": "SECRET=1",
         "secrets/prod 1": "PUBLIC=1",
         "envs/a/local": "SECRET=2",
         ".env.example": "SECRET=",
       },
       {
-        ".env": "secrets/prod [1]*",
+        ".env": "secrets/prod [1]",
         ".env.local": "envs",
         ".env.test": ".env.example",
         ".env.gone": "nowhere",
@@ -339,7 +339,7 @@ describe("source archive: secrets behind a link of the folder", () => {
       ".env.outside",
       ".env.test",
       "envs/a/local",
-      "secrets/prod [1]*",
+      "secrets/prod [1]",
     ]);
   });
 
