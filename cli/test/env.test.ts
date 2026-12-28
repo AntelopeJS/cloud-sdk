@@ -7,6 +7,7 @@ import { describeApiError, describeFailure } from "../src/error-messages.js";
 import { CliError } from "../src/errors.js";
 import { hiddenAnswer } from "../src/variable-input.js";
 import { parseVariableAssignment, variableWriteOf } from "../src/variables.js";
+import { runBinary as runCliBinary } from "./cli-fixture.js";
 import { type JsonValue, jsonAt, parseJson } from "./json.js";
 import {
   fixture,
@@ -237,6 +238,30 @@ describe("env set: a value given aside from the command line", () => {
     input.write("sk_live\u0003");
     await assert.rejects(cancelled, { name: "CancelledError" });
     assert.equal(String(output.read()), "Value of API_KEY: \n");
+  });
+});
+
+describe("env set: Ctrl+C at its question", () => {
+  const PRESS_CTRL_C_AT_A_TERMINAL = [
+    "process.stdin.isTTY = true;",
+    "process.stderr.isTTY = true;",
+    'process.stdin.push("\\u0003");',
+  ].join("");
+
+  test("exits with 130, with --json as without", async () => {
+    const current = await fixture();
+    for (const flags of [[], ["--json"]]) {
+      const result = await runCliBinary(
+        [...flags, "env", "set", "web", "API_KEY"],
+        current.root,
+        {
+          XDG_CONFIG_HOME: current.runtime.configHome,
+          NODE_OPTIONS: `--import data:text/javascript,${encodeURIComponent(PRESS_CTRL_C_AT_A_TERMINAL)}`,
+        },
+      );
+      assert.match(result.stderr, /cancelled/i);
+      assert.equal(result.status, 130, flags.join(" "));
+    }
   });
 });
 

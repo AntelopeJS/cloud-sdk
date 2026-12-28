@@ -110,6 +110,23 @@ describe("readable errors", () => {
   });
 });
 
+describe("help of a name that is no command", () => {
+  test("fails whatever flag comes with it, and is named in JSON", async () => {
+    for (const flags of [[], ["-y"], ["--lang", "fr"]]) {
+      const result = await runBinary(["help", "bogus", ...flags]);
+      assert.equal(result.status, 2);
+      assert.match(result.stderr, /Unknown command 'bogus'/);
+      assert.equal(result.stdout, "");
+    }
+    const json = await runBinary(["--json", "help", "bogus"]);
+    assert.equal(json.status, 2);
+    assert.equal(
+      jsonAt(parseJson(json.stderr), "error", "code"),
+      "commander.unknownCommand",
+    );
+  });
+});
+
 describe("C9: scripts, pipes and exit codes", () => {
   test("a bare invocation prints the help on stdout and succeeds", async () => {
     const result = await runBinary([]);
@@ -124,6 +141,11 @@ describe("C9: scripts, pipes and exit codes", () => {
     assert.equal(result.status, 0);
     assert.match(result.stdout, /ANTELOPE_CLOUD_URL/);
     assert.match(result.stdout, /XDG_CONFIG_HOME/);
+    for (const args of [
+      ["--lang", "fr", "help", "environment"],
+      ["help", "environment", "-y"],
+    ])
+      assert.deepEqual(await runBinary(args), result, args.join(" "));
   });
 
   test("a rollback nobody can confirm names --yes instead of hanging", async () => {
