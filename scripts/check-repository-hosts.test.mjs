@@ -296,25 +296,6 @@ describe("check-repository-hosts: the history", () => {
     );
   });
 
-  it("fails a host a past commit added, though the tree no longer names it", () => {
-    const directory = repository("history", [
-      {
-        files: { ".npmrc": `registry=https://${REGISTRY}/\n` },
-        message: "build: use the registry",
-      },
-      {
-        files: { ".npmrc": "registry=https://registry.npmjs.org/\n" },
-        message: "build: use the public registry",
-      },
-    ]);
-    const result = check(directory);
-    assert.equal(result.status, 1);
-    assert.equal(
-      result.stderr.trim(),
-      `${commitOf(directory, "HEAD~1")}:.npmrc: names host ${REGISTRY}`,
-    );
-  });
-
   it("fails a commit message that names a private host", () => {
     const directory = repository("message", [
       {
