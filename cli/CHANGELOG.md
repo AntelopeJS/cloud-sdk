@@ -176,7 +176,7 @@
 
 ## v0.2.0
 
-[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.1.2...v0.2.0)
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.1.2...cloud-cli-v0.2.0)
 
 ### 🩹 Fixes
 
@@ -194,7 +194,7 @@
 
 ## v0.1.2
 
-[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.1.1...v0.1.2)
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.1.1...cloud-cli-v0.1.2)
 
 ### 🚀 Enhancements
 
@@ -242,7 +242,7 @@
 
 ## v0.1.1
 
-[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.1.0...v0.1.1)
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.1.0...cloud-cli-v0.1.1)
 
 ### 🏡 Chore
 

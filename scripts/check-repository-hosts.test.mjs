@@ -117,6 +117,20 @@ describe("check-repository-hosts", () => {
     assert.equal(result.stderr, "");
   });
 
+  it("reads the other files when a tracked one is deleted without git rm", () => {
+    const directory = repository("deleted", [
+      {
+        files: { "gone.md": "gone\n", "kept.md": "kept\n" },
+        message: "docs: add two files",
+      },
+    ]);
+    rmSync(path.join(directory, "gone.md"));
+    writeFileSync(path.join(directory, "kept.md"), `at ${CLUSTER}/notes\n`);
+    const result = check(directory);
+    assert.equal(result.stderr, `kept.md:1: names host ${CLUSTER}\n`);
+    assert.equal(result.status, 1);
+  });
+
   it("reads a tracked symlink as its target, not as the file it points to", () => {
     const directory = repository("links", [
       { files: { "README.md": "docs\n" }, message: "docs: add a readme" },

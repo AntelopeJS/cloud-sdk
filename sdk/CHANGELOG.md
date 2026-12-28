@@ -163,7 +163,7 @@
 
 ## v0.1.6
 
-[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.5...v0.1.6)
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.5...cloud-sdk-v0.1.6)
 
 ### 🩹 Fixes
 
@@ -187,7 +187,7 @@
 
 ## v0.1.5
 
-[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.4...v0.1.5)
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.4...cloud-sdk-v0.1.5)
 
 ### 🚀 Enhancements
 
@@ -205,7 +205,7 @@
 
 ## v0.1.4
 
-[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.3...v0.1.4)
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.3...cloud-sdk-v0.1.4)
 
 ### 🚀 Enhancements
 
@@ -217,7 +217,7 @@
 
 ## v0.1.3
 
-[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.2...v0.1.3)
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.2...cloud-sdk-v0.1.3)
 
 ### 🚀 Enhancements
 
@@ -240,7 +240,7 @@
 
 ## v0.1.2
 
-[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.1...v0.1.2)
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.1...cloud-sdk-v0.1.2)
 
 ### 🚀 Enhancements
 
@@ -257,7 +257,7 @@
 
 ## v0.1.1
 
-[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.0...v0.1.1)
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.1.0...cloud-sdk-v0.1.1)
 
 ### 🏡 Chore
 

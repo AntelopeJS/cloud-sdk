@@ -5,7 +5,7 @@
   "scripts": {
     "checks": "antelopejs-checks",
     "checks:prepare": "pnpm run check:generated",
-    "lint": "pnpm -r run lint",
+    "lint": "pnpm -r run lint && oxlint --type-aware --max-warnings=0 scripts",
     "format:check": "pnpm -r run format:check",
     "typecheck": "pnpm -r run typecheck",
     "check:generated": "pnpm --dir sdk run check:generated",

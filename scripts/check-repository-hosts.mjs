@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-/**
- * Keeps private deployments out of this public repository: fails when a
- * tracked file, a line any commit of `HEAD` added, or a commit message names a
- * host of ours that is not production's, a host that says staging, or a
- * private network's. A host is read after `://`, as a name of ours, or as a
- * private-network address or name written without a scheme (a `.internal`,
- * `.svc`, `.local` or `.lan` name only before a port or a path). Run from the
- * repository root, with the whole history: a shallow clone fails instead of
- * passing on the commits it lacks.
- *
- * Prints failures only. Usage: node scripts/check-repository-hosts.mjs
- */
 import { execFileSync } from "node:child_process";
 import { lstatSync, readFileSync, readlinkSync } from "node:fs";
 import { hostsOf, isPrivateHost } from "./hosts.mjs";
@@ -34,13 +22,18 @@ function findingsOf(where, line) {
     .map((host) => `${where}: names host ${host}`);
 }
 
-/** @returns {string[]} */
+/**
+ * What the tracked files of the worktree name, one deleted there aside.
+ * @returns {string[]}
+ */
 function trackedFileFindings() {
   return git(["ls-files", "-z"])
     .split("\0")
     .filter(Boolean)
     .flatMap((path) => {
-      const text = lstatSync(path).isSymbolicLink()
+      const stats = lstatSync(path, { throwIfNoEntry: false });
+      if (!stats) return [];
+      const text = stats.isSymbolicLink()
         ? readlinkSync(path).replaceAll("\\", "/")
         : readFileSync(path, "utf8");
       if (text.includes("\0")) return [];
@@ -101,6 +94,19 @@ if (git(["rev-parse", "--is-shallow-repository"]).trim() === "true") {
   console.error("The history is shallow: run git fetch --unshallow first.");
   process.exit(2);
 }
+
+/**
+ * What must leave this public repository, any finding failing the check: a
+ * tracked file, a line any commit of `HEAD` added, or a commit message that
+ * names a host of ours that is not production's, a host that says staging, or
+ * a private network's. A host is read after `://`, as a name of ours, or as a
+ * private-network address or name written without a scheme (a `.internal`,
+ * `.svc`, `.local` or `.lan` name only before a port or a path). Run from the
+ * repository root, with the whole history: a shallow clone fails instead of
+ * passing on the commits it lacks.
+ *
+ * Prints failures only. Usage: node scripts/check-repository-hosts.mjs
+ */
 const findings = [
   ...trackedFileFindings(),
   ...commitMessageFindings(),
