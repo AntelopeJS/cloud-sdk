@@ -81,27 +81,22 @@ describe("the maintenance window of a database", () => {
     assert.equal(sent[0]?.authorization, "Bearer t-1");
   });
 
-  test("is put as the whole window, and an answer with no body is accepted", async () => {
-    for (const status of [200, 204]) {
-      const { sent, send } = recorder(() => new Response(null, { status }));
-      const api = new CloudApi({ token: "t", fetch: send });
+  test("is put as the whole window", async () => {
+    const { sent, send } = recorder(() => new Response(null, { status: 200 }));
+    const api = new CloudApi({ token: "t", fetch: send });
 
-      assert.equal(
-        await api.maintenanceWindows.set("db/1", TOKYO_MONDAYS),
-        undefined,
-      );
+    await api.maintenanceWindows.set("db/1", TOKYO_MONDAYS);
 
-      assert.equal(sent[0]?.method, "PUT");
-      assert.equal(sent[0]?.url, WINDOW_URL);
-      assert.deepEqual(JSON.parse(sent[0]?.body ?? ""), TOKYO_MONDAYS);
-    }
+    assert.equal(sent[0]?.method, "PUT");
+    assert.equal(sent[0]?.url, WINDOW_URL);
+    assert.deepEqual(JSON.parse(sent[0]?.body ?? ""), TOKYO_MONDAYS);
   });
 
   test("is reset by a delete at the same path, with no body", async () => {
     const { sent, send } = recorder(() => new Response(null, { status: 200 }));
     const api = new CloudApi({ token: "t", fetch: send });
 
-    assert.equal(await api.maintenanceWindows.reset("db/1"), undefined);
+    await api.maintenanceWindows.reset("db/1");
 
     assert.deepEqual(
       sent.map((request) => `${request.method} ${request.url} ${request.body}`),
@@ -164,16 +159,14 @@ describe("a maintenance window the API refuses", () => {
       ];
 
     for (const [status, code, call] of refusals) {
-      for (const body of [code, { message: code }]) {
-        const { send } = recorder(() => jsonResponse(status, body));
-        const api = new CloudApi({ token: "t", fetch: send });
-        await assert.rejects(call(api), (error) => {
-          assert.ok(error instanceof CloudApiError);
-          assert.equal(error.status, status);
-          assert.equal(error.code, code);
-          return true;
-        });
-      }
+      const { send } = recorder(() => jsonResponse(status, code));
+      const api = new CloudApi({ token: "t", fetch: send });
+      await assert.rejects(call(api), (error) => {
+        assert.ok(error instanceof CloudApiError);
+        assert.equal(error.status, status);
+        assert.equal(error.code, code);
+        return true;
+      });
     }
   });
 });

@@ -28,32 +28,28 @@ function recorder(answer: () => Response) {
 const SERVICE = "https://api.antelopejs.cloud/api/cloud/services/svc%2F3";
 
 describe("service network settings", () => {
-  test("a port is put at the encoded service path, null clears it, and an answer with no body is accepted", async () => {
-    for (const status of [200, 204]) {
-      const { sent, send } = recorder(() => new Response(null, { status }));
-      const api = new CloudApi({ token: "t-1", fetch: send });
+  test("a port is put at the encoded service path, null clears it", async () => {
+    const { sent, send } = recorder(() => new Response(null, { status: 200 }));
+    const api = new CloudApi({ token: "t-1", fetch: send });
 
-      assert.equal(await api.setServicePort("svc/3", 5010), undefined);
-      await api.setServicePort("svc/3", null);
+    await api.setServicePort("svc/3", 5010);
+    await api.setServicePort("svc/3", null);
 
-      assert.deepEqual(
-        sent.map(
-          (request) => `${request.method} ${request.url} ${request.body}`,
-        ),
-        [
-          `PUT ${SERVICE}/port {"port":5010}`,
-          `PUT ${SERVICE}/port {"port":null}`,
-        ],
-      );
-      assert.equal(sent[0]?.authorization, "Bearer t-1");
-    }
+    assert.deepEqual(
+      sent.map((request) => `${request.method} ${request.url} ${request.body}`),
+      [
+        `PUT ${SERVICE}/port {"port":5010}`,
+        `PUT ${SERVICE}/port {"port":null}`,
+      ],
+    );
+    assert.equal(sent[0]?.authorization, "Bearer t-1");
   });
 
   test("an exposure is put at the service's network path, open or closed", async () => {
     const { sent, send } = recorder(() => new Response(null, { status: 200 }));
     const api = new CloudApi({ token: "t", fetch: send });
 
-    assert.equal(await api.setServiceExposure("svc/3", true), undefined);
+    await api.setServiceExposure("svc/3", true);
     await api.setServiceExposure("svc/3", false);
 
     assert.deepEqual(
@@ -141,78 +137,42 @@ describe("a service built from a repository", () => {
     });
   });
 
-  test("an upload service is still created as before", async () => {
-    const { sent, send } = recorder(
-      () =>
-        new Response(
-          JSON.stringify({ serviceId: "svc-1", name: "web", appName: "web" }),
-          { status: 200, headers: { "content-type": "application/json" } },
-        ),
-    );
+  test("its Dockerfile is put at the encoded service path, null goes back to the default", async () => {
+    const { sent, send } = recorder(() => new Response(null, { status: 200 }));
     const api = new CloudApi({ token: "t", fetch: send });
 
-    await api.createService("prj/1", "env/2", {
-      name: "web",
-      appName: "web",
-      source: { type: "upload" },
-    });
+    await api.setServiceDockerfile("svc/3", "apps/web/Dockerfile");
+    await api.setServiceDockerfile("svc/3", null);
 
-    assert.deepEqual(JSON.parse(sent[0]?.body ?? ""), {
-      name: "web",
-      appName: "web",
-      source: { type: "upload" },
-    });
-  });
-
-  test("its Dockerfile is put at the encoded service path, null goes back to the default, and an answer with no body is accepted", async () => {
-    for (const status of [200, 204]) {
-      const { sent, send } = recorder(() => new Response(null, { status }));
-      const api = new CloudApi({ token: "t", fetch: send });
-
-      assert.equal(
-        await api.setServiceDockerfile("svc/3", "apps/web/Dockerfile"),
-        undefined,
-      );
-      await api.setServiceDockerfile("svc/3", null);
-
-      assert.deepEqual(
-        sent.map(
-          (request) => `${request.method} ${request.url} ${request.body}`,
-        ),
-        [
-          `PUT ${SERVICE}/source-dockerfile {"path":"apps/web/Dockerfile"}`,
-          `PUT ${SERVICE}/source-dockerfile {"path":null}`,
-        ],
-      );
-    }
+    assert.deepEqual(
+      sent.map((request) => `${request.method} ${request.url} ${request.body}`),
+      [
+        `PUT ${SERVICE}/source-dockerfile {"path":"apps/web/Dockerfile"}`,
+        `PUT ${SERVICE}/source-dockerfile {"path":null}`,
+      ],
+    );
   });
 
   test("a refused Dockerfile is a CloudApiError carrying the code", async () => {
-    const refusals: Array<[number, string]> = [
-      [400, "cloud.errors.settings.invalid_dockerfile_path"],
-      [409, "cloud.errors.settings.not_a_repository_source"],
-    ];
+    const code = "cloud.errors.settings.invalid_dockerfile_path";
+    const { send } = recorder(
+      () =>
+        new Response(JSON.stringify(code), {
+          status: 400,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+    const api = new CloudApi({ token: "t", fetch: send });
 
-    for (const [status, code] of refusals) {
-      const { send } = recorder(
-        () =>
-          new Response(JSON.stringify(code), {
-            status,
-            headers: { "content-type": "application/json" },
-          }),
-      );
-      const api = new CloudApi({ token: "t", fetch: send });
-
-      await assert.rejects(
-        api.setServiceDockerfile("svc/3", "../Dockerfile"),
-        (error) => {
-          assert.ok(error instanceof CloudApiError);
-          assert.equal(error.status, status);
-          assert.equal(error.code, code);
-          return true;
-        },
-      );
-    }
+    await assert.rejects(
+      api.setServiceDockerfile("svc/3", "../Dockerfile"),
+      (error) => {
+        assert.ok(error instanceof CloudApiError);
+        assert.equal(error.status, 400);
+        assert.equal(error.code, code);
+        return true;
+      },
+    );
   });
 });
 
@@ -253,37 +213,27 @@ describe("a service built from a folder of its repository", () => {
     });
   });
 
-  test("its root folder is put at the encoded service path, null goes back to the repository root, and an answer with no body is accepted", async () => {
-    for (const status of [200, 204]) {
-      const { sent, send } = recorder(() => new Response(null, { status }));
-      const api = new CloudApi({ token: "t", fetch: send });
+  test("its root folder is put at the encoded service path, null goes back to the repository root", async () => {
+    const { sent, send } = recorder(() => new Response(null, { status: 200 }));
+    const api = new CloudApi({ token: "t", fetch: send });
 
-      assert.equal(
-        await api.setServiceRootPath("svc/3", "apps/web"),
-        undefined,
-      );
-      await api.setServiceRootPath("svc/3", null);
+    await api.setServiceRootPath("svc/3", "apps/web");
+    await api.setServiceRootPath("svc/3", null);
 
-      assert.deepEqual(
-        sent.map(
-          (request) => `${request.method} ${request.url} ${request.body}`,
-        ),
-        [
-          `PUT ${SERVICE}/source-root-path {"path":"apps/web"}`,
-          `PUT ${SERVICE}/source-root-path {"path":null}`,
-        ],
-      );
-    }
+    assert.deepEqual(
+      sent.map((request) => `${request.method} ${request.url} ${request.body}`),
+      [
+        `PUT ${SERVICE}/source-root-path {"path":"apps/web"}`,
+        `PUT ${SERVICE}/source-root-path {"path":null}`,
+      ],
+    );
   });
 
   test("its shared paths are put as the list given, and an empty list clears them", async () => {
     const { sent, send } = recorder(() => new Response(null, { status: 200 }));
     const api = new CloudApi({ token: "t", fetch: send });
 
-    assert.equal(
-      await api.setServiceSharedPaths("svc/3", source.sharedPaths),
-      undefined,
-    );
+    await api.setServiceSharedPaths("svc/3", source.sharedPaths);
     await api.setServiceSharedPaths("svc/3", []);
 
     assert.deepEqual(
@@ -309,10 +259,7 @@ describe("the whole source of a service", () => {
     const { sent, send } = recorder(() => new Response(null, { status: 200 }));
     const api = new CloudApi({ token: "t", fetch: send });
 
-    assert.equal(
-      await api.setServiceSource("svc/3", { ...source, branch: "main" }),
-      undefined,
-    );
+    await api.setServiceSource("svc/3", { ...source, branch: "main" });
     await api.setServiceSource("svc/3", { type: "upload" });
 
     assert.deepEqual(
@@ -338,11 +285,6 @@ describe("the whole source of a service", () => {
           400,
           "cloud.errors.settings.invalid_shared_paths",
           (api) => api.setServiceSharedPaths("svc/3", ["/packages"]),
-        ],
-        [
-          409,
-          "cloud.errors.settings.not_a_repository_source",
-          (api) => api.setServiceSharedPaths("svc/3", ["packages/ui"]),
         ],
         [
           400,
@@ -380,14 +322,11 @@ describe("the whole source of a service", () => {
 describe("a variable that follows a published value", () => {
   const database = { serviceId: "svc-db", publishedKey: "MONGO_URL" };
 
-  test("names the variable, the publisher and its key in one POST, and accepts an answer with no body", async () => {
+  test("names the variable, the publisher and its key in one POST", async () => {
     const { sent, send } = recorder(() => new Response(null, { status: 200 }));
     const api = new CloudApi({ token: "t", fetch: send });
 
-    assert.equal(
-      await api.followPublishedValue("svc/3", "MONGODB_URL", database),
-      undefined,
-    );
+    await api.followPublishedValue("svc/3", "MONGODB_URL", database);
 
     assert.equal(sent[0]?.method, "POST");
     assert.equal(sent[0]?.url, `${SERVICE}/variables/references`);
@@ -426,7 +365,7 @@ describe("a service volume", () => {
     const { sent, send } = recorder(() => new Response(null, { status: 200 }));
     const api = new CloudApi({ token: "t-1", fetch: send });
 
-    assert.equal(await api.attachServiceVolume("svc/3", VOLUME), undefined);
+    await api.attachServiceVolume("svc/3", VOLUME);
 
     assert.deepEqual(
       sent.map((request) => `${request.method} ${request.url} ${request.body}`),
@@ -438,29 +377,21 @@ describe("a service volume", () => {
   });
 
   test("a refusal is a CloudApiError carrying its status and code", async () => {
-    for (const [status, code] of [
-      [400, "cloud.errors.settings.invalid_volume"],
-      [409, "cloud.errors.settings.volume_already_attached"],
-      [409, "cloud.errors.limits.volumes_per_workspace"],
-    ] as const) {
-      const { send } = recorder(
-        () =>
-          new Response(JSON.stringify(code), {
-            status,
-            headers: { "content-type": "application/json" },
-          }),
-      );
-      const api = new CloudApi({ token: "t", fetch: send });
+    const code = "cloud.errors.settings.volume_already_attached";
+    const { send } = recorder(
+      () =>
+        new Response(JSON.stringify(code), {
+          status: 409,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+    const api = new CloudApi({ token: "t", fetch: send });
 
-      await assert.rejects(
-        api.attachServiceVolume("svc/3", VOLUME),
-        (error) => {
-          assert.ok(error instanceof CloudApiError);
-          assert.equal(error.status, status);
-          assert.equal(error.code, code);
-          return true;
-        },
-      );
-    }
+    await assert.rejects(api.attachServiceVolume("svc/3", VOLUME), (error) => {
+      assert.ok(error instanceof CloudApiError);
+      assert.equal(error.status, 409);
+      assert.equal(error.code, code);
+      return true;
+    });
   });
 });

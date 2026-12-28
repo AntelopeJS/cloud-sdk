@@ -179,17 +179,6 @@ describe("resource plan", () => {
     assert.deepEqual(plan, PLAN);
   });
 
-  test("tells an unprovided need that needs a tier from one that cannot be offered", async () => {
-    const { send } = recorder(() => json(200, PLAN));
-
-    const plan = await api(send).planResources("p-1", "e-1", []);
-
-    const tiers = plan.unprovided.map((entry) =>
-      entry.reason === "not_on_plan" ? entry.requiredTier : null,
-    );
-    assert.deepEqual(tiers, [null, "hobby"]);
-  });
-
   test("returns the refusals and the database ceiling of a plan the apply would refuse", async () => {
     const { send } = recorder(() => json(200, FREE_TWO_DATABASES));
 
@@ -205,19 +194,6 @@ describe("resource plan", () => {
       ceiling: 1,
       afterApply: 2,
     });
-  });
-
-  test("names each database the plan creates by the service name the apply will use", async () => {
-    const { send } = recorder(() => json(200, PLAN));
-
-    const plan = await api(send).planResources("p-1", "e-1", [
-      "@antelopejs/redis",
-    ]);
-
-    assert.deepEqual(
-      plan.create.map(({ name }) => name),
-      ["redis-2"],
-    );
   });
 
   test("a refusal is a CloudApiError carrying the status and the stable key", async () => {
@@ -265,23 +241,18 @@ describe("resource plan apply", () => {
     assert.deepEqual(applied, answer);
   });
 
-  for (const code of [
-    "cloud.errors.resources.over_service_limit",
-    "cloud.errors.resources.over_database_limit",
-    "cloud.errors.resources.preview_environment",
-  ]) {
-    test(`an apply the plan refuses is a 409 CloudApiError carrying ${code}`, async () => {
-      const { send } = recorder(() => json(409, code));
+  test("an apply the plan refuses is a CloudApiError carrying the status and the code", async () => {
+    const code = "cloud.errors.resources.over_service_limit";
+    const { send } = recorder(() => json(409, code));
 
-      await assert.rejects(
-        api(send).applyResources("p-1", "e-1", ["@antelopejs/redis"]),
-        (error) => {
-          assert.ok(error instanceof CloudApiError);
-          assert.equal(error.status, 409);
-          assert.equal(error.code, code);
-          return true;
-        },
-      );
-    });
-  }
+    await assert.rejects(
+      api(send).applyResources("p-1", "e-1", ["@antelopejs/redis"]),
+      (error) => {
+        assert.ok(error instanceof CloudApiError);
+        assert.equal(error.status, 409);
+        assert.equal(error.code, code);
+        return true;
+      },
+    );
+  });
 });

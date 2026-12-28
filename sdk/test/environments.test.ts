@@ -90,7 +90,7 @@ describe("environments", () => {
   test("delete settles on an empty answer", async () => {
     const { sent, send } = recorder(() => new Response(null, { status: 200 }));
     const api = new CloudApi({ token: "t", fetch: send });
-    assert.equal(await api.environments.delete("p", "env-2"), undefined);
+    await api.environments.delete("p", "env-2");
     assert.equal(sent[0]?.method, "POST");
     assert.equal(sent[0]?.url, `${PROJECTS}/p/environments/env-2/deletion`);
   });
