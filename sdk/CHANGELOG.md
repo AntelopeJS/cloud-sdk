@@ -1,6 +1,28 @@
 # Changelog
 
 
+## v0.3.2
+
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.3.1...cloud-sdk-v0.3.2)
+
+### 🩹 Fixes
+
+- Keep logs and deploys followed through broken connections, roll back in the right direction, and name failures ([#103](https://github.com/AntelopeJS/cloud-sdk/pull/103))
+- Let check:hosts run with a deleted file, lint the scripts and repair changelog links ([#116](https://github.com/AntelopeJS/cloud-sdk/pull/116))
+- **sdk:** Refuse an accepted answer that is not JSON, and never take a sentence for a code ([#112](https://github.com/AntelopeJS/cloud-sdk/pull/112))
+
+### 📦 Build
+
+- Compile each package once per check, typecheck with TypeScript 7 ([#106](https://github.com/AntelopeJS/cloud-sdk/pull/106))
+
+### ✅ Tests
+
+- Remove tests that protect nothing and make the suite faster ([#117](https://github.com/AntelopeJS/cloud-sdk/pull/117))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.3.1
 
 [compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-sdk-v0.3.0...cloud-sdk-v0.3.1)
