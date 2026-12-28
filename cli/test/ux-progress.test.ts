@@ -250,7 +250,10 @@ describe("C5: deploy progress on a terminal and its endings", () => {
     routes["/api/cloud/deployments/deployment-1"] = reply(200, {
       id: "deployment-1",
       status: "failed",
-      failure: { key: "cloud.errors.builds.submit_rejected", params: {} },
+      failure: {
+        key: "cloud.errors.builds.library_package",
+        params: { name: "@acme/ui" },
+      },
     });
     await assert.rejects(
       run(current.runtime, ["deploy"]),
@@ -259,12 +262,45 @@ describe("C5: deploy progress on a terminal and its endings", () => {
         assert.match(told(error), /ajs cloud logs web/);
         assert.equal(
           error.details[0],
-          "Reason: cloud.errors.builds.submit_rejected",
+          "Reason: @acme/ui is a package published for other projects, not an app. It has nothing to start.",
         );
         return true;
       },
     );
+    await assert.rejects(run(current.runtime, ["--json", "deploy"]));
+    const records = current.output.filter((line) =>
+      line.includes('"deploy_failed"'),
+    );
+    assert.deepEqual(
+      records.map((line) => jsonAt(parseJson(line), "data", "reason")),
+      ["cloud.errors.builds.library_package"],
+    );
   });
+});
+
+describe("C5: why a deployment failed", () => {
+  for (const [key, reason] of [
+    ["builds.submit_rejected", /build platform refused/],
+    ["builds.submit_timed_out", /15 minutes/],
+    ["builds.workflow_missing", /lost track of this build/],
+    ["builds.settlement_failed", /could not deploy its image/],
+    ["something_new", /^Reason: cloud\.errors\.something_new$/],
+  ] as const)
+    test(`a deployment failed as ${key} says so in words, or by its key`, async () => {
+      const current = await fixture();
+      routes[PROGRESS_PATH] = sse(
+        frame("status-changed", { status: "failed" }),
+      );
+      routes["/api/cloud/deployments/deployment-1"] = reply(200, {
+        id: "deployment-1",
+        status: "failed",
+        failure: { key: `cloud.errors.${key}`, params: {} },
+      });
+      await assert.rejects(
+        run(current.runtime, ["deploy"]),
+        (error: CliError) => reason.test(error.details[0] ?? ""),
+      );
+    });
 });
 
 describe("C5: deploy progress failures and reconnects", () => {
