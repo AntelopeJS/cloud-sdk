@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { PassThrough } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { describe, test } from "node:test";
+import { stripVTControlCharacters } from "node:util";
 import { CloudApiError } from "@antelopejs/cloud-sdk";
 import { describeApiError, describeFailure } from "../src/error-messages.js";
 import { CliError } from "../src/errors.js";
@@ -180,6 +181,11 @@ describe("env set", () => {
   });
 });
 
+/** What a person sees of an output: its text, without the terminal modes it sets. */
+function textShown(output: PassThrough): string {
+  return stripVTControlCharacters(String(output.read()));
+}
+
 describe("env set: a value given aside from the command line", () => {
   test("reads it from standard input, less one final line break", async () => {
     const values = [
@@ -232,11 +238,28 @@ describe("env set: a value given aside from the command line", () => {
     const answer = hiddenAnswer("Value of API_KEY", input, output);
     input.write("wrong\u0015sk_live_1é\u007f\u001b[A3\r");
     assert.equal(await answer, "sk_live_13");
-    assert.equal(String(output.read()), "Value of API_KEY: \n");
+    assert.equal(textShown(output), "Value of API_KEY: \n");
     const cancelled = hiddenAnswer("Value of API_KEY", input, output);
     input.write("sk_live\u0003");
     await assert.rejects(cancelled, { name: "CancelledError" });
-    assert.equal(String(output.read()), "Value of API_KEY: \n");
+    assert.equal(textShown(output), "Value of API_KEY: \n");
+  });
+
+  test("keeps every line of a pasted value, whatever line breaks the terminal sends", async () => {
+    const pastes = [
+      ["-----BEGIN\rMII=\r-----END\r", "-----BEGIN\nMII=\n-----END"],
+      ["a: 1\r\nb: 2", "a: 1\nb: 2"],
+      ["one\n\n\ttwo", "one\n\n\ttwo"],
+    ];
+    for (const [pasted, value] of pastes) {
+      const input = new PassThrough();
+      const output = new PassThrough();
+      const answer = hiddenAnswer("Value of API_KEY", input, output);
+      assert.ok(String(output.read()).includes("\u001b[?2004h"));
+      input.write(`\u001b[200~${pasted}\u001b[201~\r`);
+      assert.equal(await answer, value);
+      assert.ok(String(output.read()).includes("\u001b[?2004l"));
+    }
   });
 });
 

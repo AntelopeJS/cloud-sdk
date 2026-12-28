@@ -82,7 +82,12 @@ interface PackedFile {
   path: string;
   stats: Stats;
 }
-const EVERY_FILE: Pick<Ignore, "ignores"> = { ignores: () => false };
+
+/** A file of the folder, by tar name, and whether the upload leaves it out. */
+interface ListedFile {
+  name: string;
+  isIgnored: boolean;
+}
 
 const CLOUDIGNORE = ".cloudignore";
 
@@ -101,32 +106,39 @@ async function ignoreRules(root: string): Promise<string[]> {
 }
 
 /**
- * The files of the folder the filter keeps, by tar name. A link is also
- * tested as a folder, so a `.cloudignore` line such as `shared/` leaves out
- * the link `shared` to a folder.
+ * The files of the folder, outside the default ignored folders. A link is
+ * also tested as a folder, so a `.cloudignore` line such as `shared/` leaves
+ * out the link `shared` to a folder. An ignored folder that cannot be read
+ * lists nothing: none of it would be sent.
  */
 async function filesUnder(
   root: string,
-  filter: Pick<Ignore, "ignores">,
+  filter: Ignore,
   directory = root,
-): Promise<string[]> {
+): Promise<ListedFile[]> {
   const entries = await readdir(directory, { withFileTypes: true });
   const nested = await Promise.all(
     entries.map(async (entry) => {
       const path = join(directory, entry.name);
       const name = tarName(relative(root, path));
       if (entry.isDirectory()) {
-        return isInDefaultIgnores(entry.name)
-          ? []
-          : filesUnder(root, filter, path);
+        if (isInDefaultIgnores(entry.name)) return [];
+        return filesUnder(root, filter, path).catch((error: unknown) => {
+          if (filter.ignores(`${name}/`)) return [];
+          throw error;
+        });
       }
-      const ignored =
+      const isIgnored =
         filter.ignores(name) ||
         (entry.isSymbolicLink() && filter.ignores(`${name}/`));
-      return ignored ? [] : [name];
+      return [{ name, isIgnored }];
     }),
   );
-  return nested.flat().sort();
+  return nested.flat();
+}
+
+function namesOf(files: ListedFile[]): string[] {
+  return files.map((file) => file.name).sort();
 }
 
 function tarName(path: string): string {
@@ -168,6 +180,8 @@ async function containedDockerfile(
   const names = [relative(root, path), relative(folder, target)].map(tarName);
   if (names.some((name) => isLeftOut(filter, name)))
     throw new CliError("dockerfile_left_out", dockerfile);
+  if (!(await stat(target)).isFile())
+    throw new CliError("dockerfile_missing", dockerfile);
   return target;
 }
 
@@ -261,13 +275,13 @@ export interface UploadNotice {
 /** What {@link createSourceArchive} leaves out of the folder, or changes. */
 export async function uploadNotice(root: string): Promise<UploadNotice> {
   const filter = ignore().add(await ignoreRules(root));
-  const names = await filesUnder(root, EVERY_FILE);
-  const envFiles = names.filter(
-    (name) => filter.ignores(name) && ENV_FILES.ignores(name),
+  const files = await filesUnder(root, filter);
+  const envFiles = files.filter(
+    (file) => file.isIgnored && ENV_FILES.ignores(file.name),
   );
-  const kept = names.filter((name) => !filter.ignores(name));
+  const kept = files.filter((file) => !file.isIgnored);
   const changed = await Promise.all(
-    kept.map(async (name) => {
+    namesOf(kept).map(async (name) => {
       const path = join(root, name);
       if (!isRegistryConfig(name)) return [];
       if (!(await lstat(path)).isFile()) return [];
@@ -275,7 +289,7 @@ export async function uploadNotice(root: string): Promise<UploadNotice> {
       return withoutCredentials(content) === null ? [] : [name];
     }),
   );
-  return { envFiles, credentialFiles: changed.flat() };
+  return { envFiles: namesOf(envFiles), credentialFiles: changed.flat() };
 }
 
 /**
@@ -336,7 +350,8 @@ export async function createSourceArchive(
   const suppliedDockerfile = dockerfile
     ? await containedDockerfile(root, dockerfile, filter)
     : undefined;
-  const listed = await filesUnder(root, filter);
+  const files = await filesUnder(root, filter);
+  const listed = namesOf(files.filter((file) => !file.isIgnored));
   const names = dockerfile
     ? [...new Set([...listed, DOCKERFILE])].sort()
     : listed;
