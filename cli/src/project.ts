@@ -3,7 +3,12 @@ import { isAbsolute, relative, resolve } from "node:path";
 import type { components } from "@antelopejs/cloud-sdk";
 import { existingPath, isInDefaultIgnores, isOutside } from "./containment.js";
 import { CliError } from "./errors.js";
-import type { ProjectConfig, ServiceLayout, ServicePath } from "./types.js";
+import type {
+  LinkOptions,
+  ProjectConfig,
+  ServiceLayout,
+  ServicePath,
+} from "./types.js";
 
 export type Project = components["schemas"]["Project"];
 export type Service = components["schemas"]["Service"];
@@ -19,9 +24,9 @@ export type Environment = components["schemas"]["Environment"];
 export const PRODUCTION_ENVIRONMENT = "production";
 
 export function productionEnvironment(project: Project): Environment {
-  const environment =
-    project.environments.find((item) => item.name === PRODUCTION_ENVIRONMENT) ??
-    project.environments[0];
+  const environment = project.environments.find(
+    (item) => item.name === PRODUCTION_ENVIRONMENT,
+  );
   if (!environment) throw new CliError("project_has_no_environment");
   return environment;
 }
@@ -146,14 +151,15 @@ function assertInside(path: string): void {
 
 /**
  * The services with the Dockerfiles `--dockerfile <name>=<path>` gives them,
- * each path relative to its service's folder.
+ * each path relative to its service's folder. The last one given to a service
+ * wins.
  */
 export function withServiceDockerfiles(
   services: Record<string, ServicePath>,
   values: string[],
 ): Record<string, ServicePath> {
-  const dockerfiles = values.map((value) =>
-    splitAssignment(value, "invalid_service_dockerfile"),
+  const dockerfiles = new Map(
+    values.map((value) => splitAssignment(value, "invalid_service_dockerfile")),
   );
   for (const [name, path] of dockerfiles) {
     if (!Object.hasOwn(services, name))
@@ -162,10 +168,21 @@ export function withServiceDockerfiles(
   }
   return Object.fromEntries(
     Object.entries(services).map(([name, service]) => {
-      const dockerfile = dockerfiles.find(([target]) => target === name)?.[1];
+      const dockerfile = dockerfiles.get(name);
       return [name, dockerfile ? { ...service, dockerfile } : service];
     }),
   );
+}
+
+/** The services `link` maps without `--service`: those of a starter. */
+const DEFAULT_SERVICES = ["api=apps/api", "app=apps/app"];
+
+/** The services a `link` command line maps, with their Dockerfiles. */
+export function linkedServices(
+  options: Pick<LinkOptions, "service" | "dockerfile">,
+): Record<string, ServicePath> {
+  const values = options.service.length ? options.service : DEFAULT_SERVICES;
+  return withServiceDockerfiles(parseServicePaths(values), options.dockerfile);
 }
 
 /** The API's limit on the shared paths of one service. */

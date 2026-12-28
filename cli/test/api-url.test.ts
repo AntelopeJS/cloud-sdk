@@ -103,6 +103,28 @@ describe("equivalent API endpoints", () => {
   }
 });
 
+describe("an empty API endpoint", () => {
+  test("counts as unset in ANTELOPE_CLOUD_URL, and stays refused in --api-url", async () => {
+    const current = await fixture();
+    const env = {
+      XDG_CONFIG_HOME: current.runtime.configHome,
+      ANTELOPE_CLOUD_URL: "",
+    };
+    const unset = await runBinary(["--json", "status"], current.root, env);
+    assert.equal(unset.status, 0, unset.stderr);
+    const empty = await runBinary(
+      ["--json", "--api-url", "", "status"],
+      current.root,
+      env,
+    );
+    assert.equal(empty.status, 2);
+    assert.equal(
+      textAt(parseJson(empty.stderr), "error", "code"),
+      "invalid_api_url",
+    );
+  });
+});
+
 describe("API URL normalization", () => {
   test("normalizes host case and default port without changing the session", async () => {
     const current = await fixture();

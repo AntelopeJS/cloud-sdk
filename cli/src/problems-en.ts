@@ -137,7 +137,7 @@ export const EN: ProblemTexts = {
     ],
   },
   project_has_no_environment: {
-    title: "The project has no environment to deploy to",
+    title: "The project has no production environment",
     fixes: ["Check the project in the console"],
   },
   rollback_revision_unavailable: {

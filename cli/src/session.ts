@@ -25,11 +25,11 @@ const UUID_SEGMENT =
 const SECRET_SEGMENT = /^[A-Za-z0-9_-]{40,}$/;
 
 /**
- * The API endpoint of a run: `--api-url`, then `ANTELOPE_CLOUD_URL`, then the
+ * The API endpoint of a run: `--api-url` or `ANTELOPE_CLOUD_URL`, else the
  * platform's.
  */
 export function apiUrlOf(options: GlobalOptions): string {
-  return options.apiUrl ?? process.env.ANTELOPE_CLOUD_URL ?? DEFAULT_API_URL;
+  return options.apiUrl ?? DEFAULT_API_URL;
 }
 
 /**

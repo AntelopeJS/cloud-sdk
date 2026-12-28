@@ -19,8 +19,13 @@ export function withInvokedExamples(
   return withExamples(command, invoked(examples));
 }
 
+/** The global options; an empty `ANTELOPE_CLOUD_URL` counts as unset. */
 export function globals(command: Command): GlobalOptions {
-  return command.optsWithGlobals<GlobalOptions>();
+  const options = command.optsWithGlobals<GlobalOptions>();
+  const isEmptyVariable =
+    options.apiUrl === "" &&
+    command.getOptionValueSourceWithGlobals("apiUrl") === "env";
+  return isEmptyVariable ? { ...options, apiUrl: undefined } : options;
 }
 
 /**

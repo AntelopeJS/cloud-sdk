@@ -9,10 +9,12 @@ import { serverPort } from "./server.js";
 import {
   CONSOLE,
   HISTORY_PATH,
+  PROJECT_PATH,
   PROVISIONING_PATH,
   fixture,
   frame,
   origin,
+  project,
   reply,
   requests,
   rollingOutRevision,
@@ -272,6 +274,26 @@ describe("C8: status of a deployment on its way", () => {
     assert.deepEqual(current.output, [
       "web\tnot deployed\thttps://web.example.test",
     ]);
+  });
+});
+
+describe("a project without a production environment", () => {
+  test("is refused before any service of another environment is read or changed", async () => {
+    const current = await fixture();
+    const staging = project();
+    staging.environments[0].name = "staging";
+    routes[PROJECT_PATH] = reply(200, staging);
+    for (const command of [
+      ["status"],
+      ["deploy"],
+      ["env", "set", "web", "API_KEY=x"],
+      ["--yes", "rollback", "web"],
+    ])
+      await assert.rejects(run(current.runtime, command), {
+        code: "project_has_no_environment",
+      });
+    assert.ok(requests.every((request) => !request.includes("/services/")));
+    assert.ok(requests.every((request) => request.startsWith("GET ")));
   });
 });
 

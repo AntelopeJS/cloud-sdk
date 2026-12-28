@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 import {
+  type CliProblem,
+  CANCELLED_EXIT_CODE,
+  CancelledError,
   FAILURE_EXIT_CODE,
   formatUsageErrors,
   getProcessUi,
@@ -55,8 +58,6 @@ const VERBOSE_FLAG = "--verbose";
 const VERBOSE_ASSIGNMENT = `${VERBOSE_FLAG}=`;
 const ALL_CHANNELS = "*";
 const END_OF_OPTIONS = "--";
-/** Flags that change how the CLI speaks, not what it does. */
-const OUTPUT_FLAGS = ["--no-color", "-q", "--quiet", ...JSON_FLAGS];
 /** Commander's exits that are answers, not failures: help and version. */
 const ANSWER_CODES = new Set([
   "commander.help",
@@ -83,18 +84,6 @@ function normalizeVerboseArguments(args: string[]): string[] {
   );
 }
 
-/** The arguments, the flags that only change the output aside. */
-function ownArguments(args: string[]): string[] {
-  return args.filter(
-    (arg) => !OUTPUT_FLAGS.includes(arg) && !arg.startsWith(VERBOSE_ASSIGNMENT),
-  );
-}
-
-function isInvocation(args: string[], rest: string[]): boolean {
-  const own = ownArguments(args);
-  return own.length === rest.length && own.every((arg, i) => arg === rest[i]);
-}
-
 /** The language asked for, read before Commander could parse it. */
 function requestedLanguage(args: string[]): string | undefined {
   const index = args.indexOf(LANG_FLAG);
@@ -105,22 +94,15 @@ function requestedLanguage(args: string[]): string | undefined {
 }
 
 /**
- * The name in `help <name>` when it is neither a command nor a topic.
- * Commander would answer it with the whole root help, as an error.
+ * Refuses a `help <name>` that names no command: Commander would answer it
+ * with the whole root help, as an error.
  */
-function unknownHelpSubject(
-  program: Command,
-  args: string[],
-): string | undefined {
-  const [first, subject, ...rest] = ownArguments(args);
-  if (first !== "help" || subject === undefined || rest.length > 0)
-    return undefined;
-  const known = [
-    ...program.commands.map((command) => command.name()),
-    "help",
-    ENVIRONMENT_TOPIC,
-  ];
-  return known.includes(subject) ? undefined : subject;
+function assertHelpSubject(program: Command, subject: string): void {
+  const known = [...program.commands.map((command) => command.name()), "help"];
+  if (known.includes(subject)) return;
+  program.error(`error: unknown command '${subject}'`, {
+    code: "commander.unknownCommand",
+  });
 }
 
 /**
@@ -165,9 +147,13 @@ function reportJsonFailure(cause: unknown): void {
     error: value,
   });
   process.stderr.write(`${printableJson(line)}\n`);
-  process.exitCode = isUsageError(cause)
-    ? USAGE_EXIT_CODE
-    : (exitingOf(cause).exitCode ?? problem.exitCode ?? FAILURE_EXIT_CODE);
+  process.exitCode = failureExitCode(cause, problem);
+}
+
+function failureExitCode(cause: unknown, problem: CliProblem): number {
+  if (isUsageError(cause)) return USAGE_EXIT_CODE;
+  if (cause instanceof CancelledError) return CANCELLED_EXIT_CODE;
+  return exitingOf(cause).exitCode ?? problem.exitCode ?? FAILURE_EXIT_CODE;
 }
 
 /** A Commander error: the command line is wrong, nothing was attempted. */
@@ -192,25 +178,28 @@ function configureUsageErrors(command: Command): void {
   command.commands.forEach(configureUsageErrors);
 }
 
-async function main(): Promise<void> {
-  exitOnBrokenPipe();
-  configureUsageErrors(program);
-  if (isInvocation(args, [])) {
+/** Answers a bare run and `help <name>`, whatever flags surround them, or runs the command. */
+async function runCommandLine(): Promise<void> {
+  const { operands, unknown } = program.parseOptions(args);
+  const [first, subject] = operands;
+  if (first === undefined && unknown.length === 0) {
     program.outputHelp();
     return;
   }
-  if (isInvocation(args, ["help", ENVIRONMENT_TOPIC])) {
+  if (first === "help" && subject === ENVIRONMENT_TOPIC) {
     getProcessUi().value(formatEnvironmentHelp());
     return;
   }
-  const helpSubject = unknownHelpSubject(program, args);
-  if (helpSubject !== undefined) {
-    program.error(`error: unknown command '${helpSubject}'`, {
-      code: "commander.unknownCommand",
-    });
-  }
+  if (first === "help" && subject !== undefined)
+    assertHelpSubject(program, subject);
+  await program.parseAsync(args, { from: "user" });
+}
+
+async function main(): Promise<void> {
+  exitOnBrokenPipe();
+  configureUsageErrors(program);
   try {
-    await program.parseAsync(args, { from: "user" });
+    await runCommandLine();
   } catch (error) {
     if (!isJson || isAnswer(error)) throw error;
     reportJsonFailure(error);

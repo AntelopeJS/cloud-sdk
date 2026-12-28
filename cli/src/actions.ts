@@ -25,12 +25,11 @@ import { isNetworkFailure } from "./network.js";
 import { feedback, record, result } from "./output.js";
 import {
   type Project,
+  linkedServices,
   parseServiceLayouts,
-  parseServicePaths,
   productionServices,
   publicUrl,
   serviceByName,
-  withServiceDockerfiles,
 } from "./project.js";
 import { apiUrlOf, linkedContext, session } from "./session.js";
 import { withTask } from "./tasks.js";
@@ -53,7 +52,6 @@ export {
 export { revisions } from "./revisions.js";
 export { status } from "./status.js";
 
-const DEFAULT_SERVICES = ["api=apps/api", "app=apps/app"];
 const PENDING_CODES = new Set(["authorization_pending"]);
 const SLOW_DOWN = "slow_down";
 /** RFC 8628: a `slow_down` answer adds five seconds to the polling interval. */
@@ -397,12 +395,7 @@ export async function link(
   const config: ProjectConfig = {
     workspace: credentials.workspace,
     project: project.id,
-    services: withServiceDockerfiles(
-      parseServicePaths(
-        linkOptions.service.length ? linkOptions.service : DEFAULT_SERVICES,
-      ),
-      linkOptions.dockerfile,
-    ),
+    services: linkedServices(linkOptions),
   };
   const layouts = parseServiceLayouts(
     config.services,

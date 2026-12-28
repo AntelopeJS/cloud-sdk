@@ -242,6 +242,37 @@ describe("contracts: Dockerfiles and streams", () => {
   });
 });
 
+describe("contracts: link without --service, or with a service named twice", () => {
+  test("--root and --dockerfile take the api and app services link assumes", async () => {
+    const current = await fixture();
+    state.sourceWrites = [];
+    const options = "--root api=apps/api --dockerfile app=app.Dockerfile";
+    await run(current.runtime, ["link", "demo", ...options.split(" ")]);
+    assert.deepEqual(
+      state.sourceWrites.map((write) => write.split(" ")[0]),
+      ["/api/cloud/services/service-api/source-root-path"],
+    );
+    const linked = parseJson(
+      await readFile(join(current.root, ".antelope", "cloud.json"), "utf8"),
+    );
+    assert.deepEqual(jsonAt(linked, "services"), {
+      api: { path: "apps/api" },
+      app: { path: "apps/app", dockerfile: "app.Dockerfile" },
+    });
+  });
+
+  test("the last --dockerfile of a service wins, as its last --service does", () => {
+    const services = parseServicePaths(["web=old", "web=new"]);
+    assert.deepEqual(
+      withServiceDockerfiles(services, [
+        "web=old.Dockerfile",
+        "web=Dockerfile",
+      ]),
+      { web: { path: "new", dockerfile: "Dockerfile" } },
+    );
+  });
+});
+
 describe("contracts: the folder a repository service builds from", () => {
   const services = { api: { path: "." } };
 

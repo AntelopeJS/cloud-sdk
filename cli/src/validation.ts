@@ -6,11 +6,7 @@ import {
   isValidProjectSlug,
   isValidServiceName,
 } from "./naming.js";
-import {
-  parseServiceLayouts,
-  parseServicePaths,
-  withServiceDockerfiles,
-} from "./project.js";
+import { linkedServices, parseServiceLayouts } from "./project.js";
 import type {
   DeployOptions,
   EnvSetOptions,
@@ -128,7 +124,5 @@ export function validateMaintenanceArguments(
 }
 
 export function validateLinkOptions(options: LinkOptions): void {
-  const services = parseServicePaths(options.service);
-  withServiceDockerfiles(services, options.dockerfile);
-  parseServiceLayouts(services, options.root, options.shared);
+  parseServiceLayouts(linkedServices(options), options.root, options.shared);
 }
