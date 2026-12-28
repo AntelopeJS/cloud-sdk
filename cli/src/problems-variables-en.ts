@@ -17,7 +17,7 @@ export const VARIABLES_EN: ProblemTexts = {
       "With the name alone, the value is read from standard input, or asked for at a terminal.",
     fixes: [
       "Send it in: ajs-cloud env set <service> {detail} < value.txt",
-      "Or give it on the command line, as {detail}=value",
+      "Or give it on the command line, after {detail} and an equals sign",
     ],
   },
 };

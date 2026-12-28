@@ -26,9 +26,13 @@ export const MAINTENANCE_EN: ProblemTexts = {
     fixes: ["Pass an IANA time zone, such as --zone Europe/Brussels"],
   },
   not_a_database: {
-    title: "{detail} is not a managed database",
-    reason: "Only a managed database has a maintenance window.",
-    fixes: ["Run ajs-cloud status to see the services of the project"],
+    title: "The platform gives you no maintenance window for {detail}",
+    reason:
+      "Only a managed database has one, and only a role that may deploy the database can use it.",
+    fixes: [
+      "Run ajs-cloud status to see the services of the project",
+      "Or ask an administrator of the workspace for the right to deploy it",
+    ],
   },
   "api.invalidMaintenanceWindow": {
     title: "The API refused the maintenance window",

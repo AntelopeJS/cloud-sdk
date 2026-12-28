@@ -268,6 +268,17 @@ describe("first deploy refusals and retries", () => {
     ]);
   });
 
+  test("never proposes a project the user already has for a slug held out of sight", async () => {
+    api.projects.push({ id: "owned", slug: "hidden-2", status: "active" });
+    api.projectReplies.push({
+      status: 409,
+      body: "cloud.errors.projects.slug_taken",
+    });
+    const current = await scripted("hidden", { prompts: ["", "", "", ""] });
+    await run(current.runtime, ["deploy"]);
+    assert.ok(current.prompts.includes("Project name (hidden-3)"));
+  });
+
   test("stops before creating anything when the role cannot create projects", async () => {
     api.canCreateProjects = false;
     const current = await scripted("fresh");

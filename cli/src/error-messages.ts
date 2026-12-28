@@ -1,3 +1,4 @@
+import type { components } from "@antelopejs/cloud-sdk";
 import {
   CloudApiError,
   InvalidApiResponseError,
@@ -13,6 +14,10 @@ import { language } from "./i18n.js";
 import { asInvoked } from "./invocation.js";
 import { isFetchFailure, NETWORK_ERROR, networkCause } from "./network.js";
 import { PROBLEM_TEXTS, type ProblemText } from "./problems.js";
+
+type DeploymentFailure = NonNullable<
+  components["schemas"]["DeploymentDetail"]["failure"]
+>;
 
 /** A `{name}` a problem text is filled at: `{detail}`, or a refusal's value. */
 const PLACEHOLDER_PATTERN = /\{(\w+)\}/g;
@@ -131,6 +136,21 @@ const API_PROBLEMS = new Map<string, string>([
   ["cloud.errors.deploy.blue_green_requires_tier", "api.plan"],
   ["cloud.errors.settings.drains_not_in_plan", "api.plan"],
   ["plan_required", "api.plan"],
+  ["cloud.errors.settings.unknown_service", "api.unknownService"],
+  ["cloud.errors.settings.entry.invalid_value", "api.variableValueTooLong"],
+  ["cloud.errors.services.app_name_taken", "api.appNameTaken"],
+  ["cloud.errors.infra.rejected", "api.infraRejected"],
+  ["cloud.errors.builds.library_package", "api.libraryPackage"],
+  ["cloud.errors.builds.missing_port", "api.missingPort"],
+  ["cloud.errors.builds.not_upload_source", "api.notAnUploadSource"],
+  ["cloud.errors.builds.quota_exhausted", "api.buildQuotaExhausted"],
+  ["cloud.errors.builds.submit_rejected", "api.buildRefused"],
+  ["cloud.errors.builds.submit_timed_out", "api.buildTimedOut"],
+  ["cloud.errors.builds.workflow_missing", "api.buildLost"],
+  ["cloud.errors.builds.settlement_failed", "api.imageNotDeployed"],
+  ["cloud.errors.deploy.revision_not_found", "api.revisionNotFound"],
+  ["cloud.errors.deploy.rollback_target_is_desired", "api.revisionIsCurrent"],
+  ["cloud.errors.deploy.revision_not_replayable", "api.revisionNotReplayable"],
 ]);
 
 /** Values a problem text is filled with, by placeholder name. */
@@ -257,6 +277,22 @@ export function problemOfAny(cause: unknown, lang?: string): CliProblem {
 /** The one line a problem is told in: its title, then its reason. */
 export function problemSentence(problem: CliProblem): string {
   return [problem.title, problem.reason].filter(Boolean).join(". ");
+}
+
+/**
+ * Why a deployment failed, from the failure the platform recorded: the
+ * sentence of the refusal it names, or its key when it has no text.
+ */
+export function failureSentence(
+  { key, params = {} }: DeploymentFailure,
+  lang?: string,
+): string {
+  const known = API_PROBLEMS.get(key);
+  if (known === undefined) return key;
+  const values = Object.fromEntries(
+    Object.entries(params).map(([name, value]) => [name, String(value)]),
+  );
+  return problemSentence(problemOf(known, lang, values));
 }
 
 /** The stable code scripts match on in `--json` mode. */

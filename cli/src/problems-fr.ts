@@ -23,7 +23,7 @@ export const FR: ProblemTexts = {
   invalid_token: {
     title: "Le jeton d’accès n’est pas un jeton AntelopeJS Cloud",
     reason:
-      "La valeur de ANTELOPE_CLOUD_TOKEN ou de --token n’a pas la forme d’un jeton émis par la plateforme.",
+      "La valeur de --token, ou celle de ANTELOPE_CLOUD_TOKEN, n’a pas la forme d’un jeton émis par la plateforme.",
     fixes: [
       `${CONNEXION}, puis passez le jeton de la session qu’elle enregistre (le champ token de antelopejs/cloud.json)`,
     ],
@@ -184,7 +184,7 @@ export const FR: ProblemTexts = {
   },
   unknown_region: {
     title: "Région inconnue « {detail} »",
-    fixes: ["Passez l’une des régions ci-dessous avec --region"],
+    fixes: ["Passez l’une des régions disponibles avec --region"],
   },
   project_slug_taken: {
     title: "Le projet {detail} existe déjà dans cet espace de travail",
@@ -230,7 +230,7 @@ export const FR: ProblemTexts = {
     title: "Le déploiement de {detail} a échoué",
     fixes: [
       "Lancez ajs-cloud logs {detail} pour en voir la cause",
-      "Ou ouvrez la page du déploiement ci-dessous",
+      "Ou ouvrez le déploiement dans la console",
     ],
   },
   deployment_cancelled: {

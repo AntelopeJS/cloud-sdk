@@ -140,7 +140,7 @@ describe("services maintenance-window show", () => {
     });
   });
 
-  test("an app the API does not know as a database is refused under its name", async () => {
+  test("an app, or a database the caller may not deploy, is refused under its name for either reason", async () => {
     const current = await databaseFixture();
     routes["/api/cloud/services/service-web/maintenance-window"] = reply(
       404,
@@ -151,7 +151,11 @@ describe("services maintenance-window show", () => {
       (error) =>
         error instanceof CliError &&
         error.code === "not_a_database" &&
-        describeFailure(error, "en")?.title === "web is not a managed database",
+        describeFailure(error, "en")?.title ===
+          "The platform gives you no maintenance window for web" &&
+        /managed database.*role/.test(
+          describeFailure(error, "en")?.reason ?? "",
+        ),
     );
   });
 });

@@ -1,5 +1,7 @@
 import type { Language } from "./i18n.js";
 import type { ProblemTexts } from "./problem-text.js";
+import { DEPLOYMENT_EN } from "./problems-deployment-en.js";
+import { DEPLOYMENT_FR } from "./problems-deployment-fr.js";
 import { EN } from "./problems-en.js";
 import { FR } from "./problems-fr.js";
 import { LINK_EN } from "./problems-link-en.js";
@@ -18,6 +20,7 @@ export type { ProblemText } from "./problem-text.js";
 export const PROBLEM_TEXTS: Record<Language, ProblemTexts> = {
   en: {
     ...EN,
+    ...DEPLOYMENT_EN,
     ...LINK_EN,
     ...MAINTENANCE_EN,
     ...SOURCE_EN,
@@ -26,6 +29,7 @@ export const PROBLEM_TEXTS: Record<Language, ProblemTexts> = {
   },
   fr: {
     ...FR,
+    ...DEPLOYMENT_FR,
     ...LINK_FR,
     ...MAINTENANCE_FR,
     ...SOURCE_FR,

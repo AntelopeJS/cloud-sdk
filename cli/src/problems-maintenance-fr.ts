@@ -30,9 +30,14 @@ export const MAINTENANCE_FR: ProblemTexts = {
     ],
   },
   not_a_database: {
-    title: "{detail} n’est pas une base de données gérée",
-    reason: "Seule une base de données gérée a une fenêtre de maintenance.",
-    fixes: ["Lancez ajs-cloud status pour voir les services du projet"],
+    title:
+      "La plateforme ne vous donne aucune fenêtre de maintenance pour {detail}",
+    reason:
+      "Seule une base de données gérée en a une, et seul un rôle qui peut la déployer y accède.",
+    fixes: [
+      "Lancez ajs-cloud status pour voir les services du projet",
+      "Ou demandez à un administrateur de l’espace de travail le droit de la déployer",
+    ],
   },
   "api.invalidMaintenanceWindow": {
     title: "L’API a refusé la fenêtre de maintenance",

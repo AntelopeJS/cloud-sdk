@@ -23,7 +23,7 @@ export const EN: ProblemTexts = {
   invalid_token: {
     title: "The access token is not an AntelopeJS Cloud token",
     reason:
-      "The value of ANTELOPE_CLOUD_TOKEN or --token is not shaped like a token the platform issues.",
+      "The value of --token, or of ANTELOPE_CLOUD_TOKEN, is not shaped like a token the platform issues.",
     fixes: [
       `${LOGIN}, then pass the token of the session it saves (the token field of antelopejs/cloud.json)`,
     ],
@@ -181,7 +181,7 @@ export const EN: ProblemTexts = {
   },
   unknown_region: {
     title: 'Unknown region "{detail}"',
-    fixes: ["Pass one of the regions below with --region"],
+    fixes: ["Pass one of the available regions with --region"],
   },
   project_slug_taken: {
     title: "The project {detail} already exists in this workspace",
@@ -225,7 +225,7 @@ export const EN: ProblemTexts = {
     title: "The deployment of {detail} failed",
     fixes: [
       "Run ajs-cloud logs {detail} to see why",
-      "Or open the deployment page below",
+      "Or open the deployment in the console",
     ],
   },
   deployment_cancelled: {
