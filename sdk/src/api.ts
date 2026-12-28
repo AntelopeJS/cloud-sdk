@@ -12,6 +12,7 @@ import {
   acceptedOf,
   dataOf,
   isApiErrorBody,
+  JSON_ANSWERS,
   refusal,
   type ApiErrorBody,
 } from "./result.js";
@@ -99,6 +100,7 @@ export class CloudApi {
       headers: { Authorization: `Bearer ${options.token}` },
       fetch: boundedFetch(this.send),
     });
+    this.client.use(JSON_ANSWERS);
     this.environments = new EnvironmentsApi(this.client);
     this.projectRepository = new ProjectRepositoryApi(this.client);
     this.projectDeployments = new ProjectDeploymentsApi(this.client);
