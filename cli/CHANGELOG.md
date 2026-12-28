@@ -1,6 +1,43 @@
 # Changelog
 
 
+## v0.4.1
+
+[compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.4.0...cloud-cli-v0.4.1)
+
+### 🔥 Performance
+
+- **cli:** Read the project and the features together in deploy ([#107](https://github.com/AntelopeJS/cloud-sdk/pull/107))
+- **cli:** Feed gzip blocks of 64 KiB when packing the source ([#108](https://github.com/AntelopeJS/cloud-sdk/pull/108))
+
+### 🩹 Fixes
+
+- Keep logs and deploys followed through broken connections, roll back in the right direction, and name failures ([#103](https://github.com/AntelopeJS/cloud-sdk/pull/103))
+- **cli:** Keep logins and saved sessions working, and refuse env unset without a name ([#104](https://github.com/AntelopeJS/cloud-sdk/pull/104))
+- **cli:** Say in words why the platform refused, and give advice that can be followed ([#115](https://github.com/AntelopeJS/cloud-sdk/pull/115))
+- Let check:hosts run with a deleted file, lint the scripts and repair changelog links ([#116](https://github.com/AntelopeJS/cloud-sdk/pull/116))
+- **cli:** Keep every line of a pasted value, and check the folder an upload packs ([#114](https://github.com/AntelopeJS/cloud-sdk/pull/114))
+- **cli:** Fail a deploy of no service and a status that could not be read ([#111](https://github.com/AntelopeJS/cloud-sdk/pull/111))
+- **sdk:** Refuse an accepted answer that is not JSON, and never take a sentence for a code ([#112](https://github.com/AntelopeJS/cloud-sdk/pull/112))
+- **cli:** Read help topics, link defaults and an empty endpoint variable as the docs say ([#113](https://github.com/AntelopeJS/cloud-sdk/pull/113))
+- **cli:** Correct session, upload and address handling ([#118](https://github.com/AntelopeJS/cloud-sdk/pull/118))
+
+### 📖 Documentation
+
+- **changelog:** Add the upgrade notes of cloud 0.4.0 ([#102](https://github.com/AntelopeJS/cloud-sdk/pull/102))
+
+### 📦 Build
+
+- Compile each package once per check, typecheck with TypeScript 7 ([#106](https://github.com/AntelopeJS/cloud-sdk/pull/106))
+
+### ✅ Tests
+
+- Remove tests that protect nothing and make the suite faster ([#117](https://github.com/AntelopeJS/cloud-sdk/pull/117))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.4.0
 
 [compare changes](https://github.com/AntelopeJS/cloud-sdk/compare/cloud-cli-v0.3.0...cloud-cli-v0.4.0)
