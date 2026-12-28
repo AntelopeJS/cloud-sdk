@@ -37,13 +37,17 @@ function isPage(response: Response): boolean {
   return response.headers.get("content-type")?.startsWith(PAGE_TYPE) ?? false;
 }
 
-function errorCode(body: ApiErrorBody | undefined): string {
+/** What a refusal's body says of it, most precise first: codes, or a sentence. */
+function namesOf(body: ApiErrorBody | undefined): string[] {
   const names = isString(body)
     ? [body]
     : [body?.code, body?.error, body?.message];
+  return names.filter(isString).filter(Boolean);
+}
+
+function errorCode(body: ApiErrorBody | undefined): string {
   return (
-    names.filter(isString).find((name) => CODE_PATTERN.test(name)) ??
-    UNNAMED_REFUSAL
+    namesOf(body).find((name) => CODE_PATTERN.test(name)) ?? UNNAMED_REFUSAL
   );
 }
 
@@ -73,18 +77,15 @@ export function refusal(
   return new CloudApiError(
     response.status,
     isPage(response) ? UNNAMED_REFUSAL : errorCode(body),
-    text,
+    isPage(response) ? undefined : text,
     errorParams(body),
     retryAfterSeconds(response.headers.get("retry-after")),
   );
 }
 
 function refusalOf({ error, response }: ApiResult<unknown>): CloudApiError {
-  return refusal(
-    response,
-    isApiErrorBody(error) ? error : undefined,
-    isString(error) && !isPage(response) ? error : undefined,
-  );
+  const body = isApiErrorBody(error) ? error : undefined;
+  return refusal(response, body, namesOf(body)[0]);
 }
 
 /**

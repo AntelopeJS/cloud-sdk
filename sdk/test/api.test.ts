@@ -217,6 +217,20 @@ describe("refusals", () => {
     }
   });
 
+  test("a sentence in a JSON refusal is the message of a typed call, not its code", async () => {
+    const { send } = recorder(() =>
+      json(400, JSON.stringify({ error: "The name is not free" })),
+    );
+    await assert.rejects(
+      new CloudApi({ token: "t", fetch: send }).listProjects(),
+      {
+        status: 400,
+        code: "api_error",
+        message: "The name is not free",
+      },
+    );
+  });
+
   test("a rate-limited login says how long to wait", async () => {
     const { send } = recorder(() =>
       json(429, JSON.stringify("too_many_requests"), { "retry-after": "17" }),
