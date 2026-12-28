@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-/**
- * Holds the public npm packages to production: packs each package directory
- * given as an argument, exactly as `npm publish` would, and fails when a file
- * of the tarball names `staging` or a URL whose host is not a production host.
- * Test deployments stay reachable through `--api-url`, `ANTELOPE_CLOUD_URL` or
- * the SDK's `baseUrl`, never through a published default.
- *
- * Prints failures only. Usage: node scripts/check-package-hosts.mjs sdk cli
- */
 import { execFileSync, execSync } from "node:child_process";
 import {
   mkdirSync,
@@ -84,6 +75,17 @@ if (directories.length === 0) {
   console.error("usage: check-package-hosts.mjs <package directory>...");
   process.exit(2);
 }
+
+/**
+ * What the public npm packages must not say, any finding failing the check:
+ * each package directory given as an argument is packed, exactly as
+ * `npm publish` would, and no file of the tarball may name `staging` or a URL
+ * whose host is not a production host. Test deployments stay reachable through
+ * `--api-url`, `ANTELOPE_CLOUD_URL` or the SDK's `baseUrl`, never through a
+ * published default.
+ *
+ * Prints failures only. Usage: node scripts/check-package-hosts.mjs sdk cli
+ */
 const findings = directories.flatMap((directory) =>
   checkPackage(relative(process.cwd(), resolve(directory)) || "."),
 );
