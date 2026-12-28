@@ -28,6 +28,9 @@ serveMockApi();
 /** Long after a timer that overflowed would have fired: it does after 1 ms. */
 const SLOW_PROGRESS_MS = 200;
 
+/** Past the 1 MiB the SDK reads of one frame. */
+const OVERSIZED_STEP = "x".repeat(2_000_000);
+
 const failsWhenCalled = (): never => {
   throw new Error(
     "the progress used the task in a way the test does not expect",
@@ -405,6 +408,32 @@ describe("C5: deploy progress failures and reconnects", () => {
       if (status === 404) await assert.rejects(deploy, { status });
       else await deploy;
       assert.equal(opened, answers);
+    }
+  });
+});
+
+describe("C5: a progress message too long to read", () => {
+  test("is skipped by a new stream once, and ends the wait when it keeps coming", async () => {
+    const queued = frame("state", { status: "queued" });
+    const unreadable = `${queued}${frame("build-progress", { step: OVERSIZED_STEP })}`;
+    for (const [streams, isFollowed] of [
+      [[unreadable, SUCCEEDING_PROGRESS], true],
+      [
+        [unreadable, unreadable, unreadable, unreadable, SUCCEEDING_PROGRESS],
+        false,
+      ],
+    ] as const) {
+      const current = await fixture();
+      let opened = 0;
+      routes[PROGRESS_PATH] = (request, response) => {
+        const frames = streams[opened] ?? "";
+        opened += 1;
+        return sse(frames)(request, response);
+      };
+      const deploy = run(current.runtime, ["deploy"]);
+      if (isFollowed) await deploy;
+      else await assert.rejects(deploy, { code: "deployment_stream_ended" });
+      assert.equal(opened, isFollowed ? 2 : 4);
     }
   });
 });

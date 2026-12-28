@@ -79,6 +79,12 @@ export function backendsFirst(
   return ordered;
 }
 
+/**
+ * The linked services a command run in `cwd` is about: the one asked for,
+ * every one from the project folder, else the one `cwd` belongs to.
+ *
+ * @throws CliError `project_link_empty` when the link names no service
+ */
 export function selectedServiceNames(
   config: ProjectConfig,
   root: string,
@@ -90,6 +96,8 @@ export function selectedServiceNames(
       throw new CliError("unknown_service", requested);
     return [requested];
   }
+  if (Object.keys(config.services).length === 0)
+    throw new CliError("project_link_empty");
   const location = relative(root, resolve(cwd));
   if (location === "") return Object.keys(config.services).sort();
   if (isOutside(root, resolve(cwd))) throw new CliError("outside_project");

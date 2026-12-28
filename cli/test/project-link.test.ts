@@ -139,6 +139,17 @@ describe("a project link that is a symbolic link", () => {
   });
 });
 
+describe("a project link that names no service", () => {
+  test("deploy fails and says to link one, instead of reporting a deployment", async () => {
+    const current = await scripted("demo");
+    await writeProjectConfig(current.root, { ...CONFIG, services: {} });
+    const error = await refused(run(current.runtime, ["deploy"]));
+    assert.equal(error.code, "project_link_empty");
+    assert.match(told(error), /ajs cloud link <project> --service/);
+    assert.ok(!api.requests.some((request) => request.startsWith("POST")));
+  });
+});
+
 describe("a project link above the folder", () => {
   const skip =
     process.getuid === undefined && "files have no owner to compare here";

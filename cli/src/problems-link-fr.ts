@@ -1,6 +1,6 @@
 import type { ProblemTexts } from "./problem-text.js";
 
-/** Une association que le CLI ne suit pas : elle sort de son dossier, ou est celle d’un autre. */
+/** Une association que le CLI ne suit pas : elle sort de son dossier, ne nomme aucun service, ou est celle d’un autre. */
 export const LINK_FR: ProblemTexts = {
   project_link_outside: {
     title: "L’association {detail} mène hors du dossier du projet",
@@ -9,6 +9,11 @@ export const LINK_FR: ProblemTexts = {
     fixes: [
       "Remplacez-la par un vrai dossier .antelope et un vrai fichier, puis lancez ajs-cloud link <projet>",
     ],
+  },
+  project_link_empty: {
+    title: "L’association .antelope/cloud.json ne nomme aucun service",
+    reason: "Il n’y a rien à déployer.",
+    fixes: ["Lancez ajs-cloud link <projet> --service <nom>=<chemin>"],
   },
   project_link_foreign: {
     title:

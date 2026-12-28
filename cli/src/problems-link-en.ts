@@ -1,6 +1,6 @@
 import type { ProblemTexts } from "./problem-text.js";
 
-/** A project link the CLI does not work from: it leads out of its folder, or is someone else's. */
+/** A project link the CLI does not work from: it leads out of its folder, names no service, or is someone else's. */
 export const LINK_EN: ProblemTexts = {
   project_link_outside: {
     title: "The project link {detail} leads outside the project folder",
@@ -9,6 +9,11 @@ export const LINK_EN: ProblemTexts = {
     fixes: [
       "Replace it with a real .antelope folder and file, then run ajs-cloud link <project>",
     ],
+  },
+  project_link_empty: {
+    title: "The project link .antelope/cloud.json names no service",
+    reason: "There is nothing to deploy.",
+    fixes: ["Run ajs-cloud link <project> --service <name>=<path>"],
   },
   project_link_foreign: {
     title: "Another user of this machine linked {detail} to a project",

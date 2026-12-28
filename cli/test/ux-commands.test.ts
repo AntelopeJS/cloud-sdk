@@ -228,6 +228,23 @@ describe("C8: status of a deployment on its way", () => {
     ]);
   });
 
+  test("an unread history fails the command instead of reading as not deployed, one the caller may not read shows none", async () => {
+    const current = await fixture();
+    for (const status of [503, 429]) {
+      routes[HISTORY_PATH] = reply(status, { error: "unavailable" });
+      await assert.rejects(run(current.runtime, ["status"]), { status });
+    }
+    assert.deepEqual(current.output, []);
+    for (const status of [403, 404]) {
+      routes[HISTORY_PATH] = reply(status, { error: "not_found" });
+      await run(current.runtime, ["status"]);
+      assert.equal(
+        current.output.pop(),
+        "web\tnot deployed\thttps://web.example.test",
+      );
+    }
+  });
+
   test("N6: a failed newest revision is not in flight", async () => {
     const current = await fixture();
     routes[HISTORY_PATH] = reply(200, {
