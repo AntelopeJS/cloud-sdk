@@ -1,4 +1,9 @@
-import { type ApiErrorParams, CloudApiError } from "./api-error.js";
+import type { Middleware } from "openapi-fetch";
+import {
+  type ApiErrorParams,
+  CloudApiError,
+  InvalidApiResponseError,
+} from "./api-error.js";
 import { isObject, isRecord, isString } from "./guards.js";
 
 interface ApiErrorFields {
@@ -24,17 +29,26 @@ export function isApiErrorBody(value: unknown): value is ApiErrorBody {
 
 const UNNAMED_REFUSAL = "api_error";
 const PAGE_TYPE = "text/html";
+/** A code is one word, such as `cloud.errors.projects.slug_taken`: a sentence is none. */
+const CODE_PATTERN = /^[\w.-]+$/;
 
 /** Whether the answer is a page for a browser, as a proxy in front of the API sends. */
 function isPage(response: Response): boolean {
   return response.headers.get("content-type")?.startsWith(PAGE_TYPE) ?? false;
 }
 
-function errorCode(body: ApiErrorBody | undefined): string {
+/** What a refusal's body says of it, most precise first: codes, or a sentence. */
+function namesOf(body: ApiErrorBody | undefined): string[] {
   const names = isString(body)
     ? [body]
     : [body?.code, body?.error, body?.message];
-  return names.filter(isString).find(Boolean) ?? UNNAMED_REFUSAL;
+  return names.filter(isString).filter(Boolean);
+}
+
+function errorCode(body: ApiErrorBody | undefined): string {
+  return (
+    namesOf(body).find((name) => CODE_PATTERN.test(name)) ?? UNNAMED_REFUSAL
+  );
 }
 
 /** The string values a `{ message, params }` refusal interpolates. */
@@ -63,24 +77,41 @@ export function refusal(
   return new CloudApiError(
     response.status,
     isPage(response) ? UNNAMED_REFUSAL : errorCode(body),
-    text,
+    isPage(response) ? undefined : text,
     errorParams(body),
     retryAfterSeconds(response.headers.get("retry-after")),
   );
 }
 
-function refusalOf(result: ApiResult<unknown>): CloudApiError {
-  return refusal(
-    result.response,
-    isApiErrorBody(result.error) ? result.error : undefined,
-  );
+function refusalOf({ error, response }: ApiResult<unknown>): CloudApiError {
+  const body = isApiErrorBody(error) ? error : undefined;
+  return refusal(response, body, namesOf(body)[0]);
 }
+
+/**
+ * Leaves the answer's body to be read.
+ *
+ * @throws {InvalidApiResponseError} when it is not JSON, as a proxy's page
+ */
+export async function assertJson(response: Response): Promise<void> {
+  try {
+    JSON.parse(await response.clone().text());
+  } catch {
+    throw new InvalidApiResponseError();
+  }
+}
+
+/** Refuses an accepted answer that is not JSON before `openapi-fetch` parses it. */
+export const JSON_ANSWERS: Middleware = {
+  async onResponse({ response, options }) {
+    if (response.ok && options.parseAs === "json") await assertJson(response);
+  },
+};
 
 /** The answer's body, or the refusal it carries. */
 export function dataOf<T>(result: ApiResult<T>): T {
-  if (!result.response.ok || result.error || result.data === undefined) {
-    throw refusalOf(result);
-  }
+  if (!result.response.ok || result.error) throw refusalOf(result);
+  if (result.data === undefined) throw new InvalidApiResponseError();
   return result.data;
 }
 

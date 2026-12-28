@@ -1,7 +1,7 @@
 import createClient from "openapi-fetch";
 import { boundedFetch } from "./bounded-response.js";
 import type { components, paths } from "./generated/cloud-api.js";
-import { acceptedOf, dataOf } from "./result.js";
+import { acceptedOf, dataOf, JSON_ANSWERS } from "./result.js";
 
 export type DeviceAuthorization = components["schemas"]["DeviceAuthorization"];
 export type DeviceToken = components["schemas"]["DeviceToken"];
@@ -18,10 +18,12 @@ export interface EndpointOptions {
 }
 
 function endpointClient(options: EndpointOptions = {}) {
-  return createClient<paths>({
+  const client = createClient<paths>({
     baseUrl: options.baseUrl ?? DEFAULT_API_URL,
     fetch: boundedFetch(options.fetch ?? fetch),
   });
+  client.use(JSON_ANSWERS);
+  return client;
 }
 
 /**

@@ -32,10 +32,11 @@ yourself, such as through a proxy or a test double.
 
 Every refusal is a `CloudApiError` with the HTTP `status`, the API's `code`,
 the `params` its message interpolates, and `retryAfterS` when the API asked to
-wait. An upload the API accepts with an answer that is not a deployment receipt
-is an `InvalidApiResponseError`, and so is an accepted answer over 16 MiB or an
-event over 1 MiB. A refusal keeps its status, with `api_error` as its
-code, when it is over 1 MiB, names no code, or is an HTML page from a proxy. `@antelopejs/cloud-sdk/errors` exports both
+wait. An accepted answer that is not JSON is an `InvalidApiResponseError`, and
+so is an upload answered with something other than a deployment receipt, an
+accepted answer over 16 MiB or an event over 1 MiB. A refusal keeps its status,
+with `api_error` as its code, when it is over 1 MiB, names no code (a sentence is
+none), or is an HTML page from a proxy. `@antelopejs/cloud-sdk/errors` exports both
 classes without loading the client.
 
 ## Upload a source

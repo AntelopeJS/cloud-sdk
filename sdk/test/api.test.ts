@@ -201,6 +201,36 @@ describe("refusals", () => {
     }
   });
 
+  test("a refusal in plain text keeps its text as the message, and only a bare key becomes the code", async () => {
+    for (const [text, code] of [
+      ["Bad gateway\n", "api_error"],
+      ["cloud.errors.projects.slug_taken", "cloud.errors.projects.slug_taken"],
+    ] as const) {
+      const { send } = recorder(() => new Response(text, { status: 502 }));
+      const api = new CloudApi({ token: "t", fetch: send });
+      const calls = [
+        () => api.listProjects(),
+        () => api.logs("s", { follow: true }).next(),
+      ];
+      for (const call of calls)
+        await assert.rejects(call, { status: 502, code, message: text });
+    }
+  });
+
+  test("a sentence in a JSON refusal is the message of a typed call, not its code", async () => {
+    const { send } = recorder(() =>
+      json(400, JSON.stringify({ error: "The name is not free" })),
+    );
+    await assert.rejects(
+      new CloudApi({ token: "t", fetch: send }).listProjects(),
+      {
+        status: 400,
+        code: "api_error",
+        message: "The name is not free",
+      },
+    );
+  });
+
   test("a rate-limited login says how long to wait", async () => {
     const { send } = recorder(() =>
       json(429, JSON.stringify("too_many_requests"), { "retry-after": "17" }),
@@ -249,6 +279,37 @@ describe("refusals", () => {
       api.deploy("s", new Uint8Array([1])),
       InvalidApiResponseError,
     );
+  });
+});
+
+describe("an accepted answer that is not JSON", () => {
+  test("is refused as unreadable by every call that reads one, whatever its length header", async () => {
+    const page = "<html>Sign in to the network</html>";
+    const headers = { "content-length": String(page.length) };
+    const answers = [
+      () => new Response(page),
+      () => new Response(page, { headers }),
+      () => new Response(""),
+    ];
+    for (const answer of answers) {
+      const { send } = recorder(answer);
+      const api = new CloudApi({ token: "t", fetch: send });
+      const calls: (() => Promise<object>)[] = [
+        () => api.listProjects(),
+        () => api.projectDeployments.list("p"),
+        () => api.deploy("s", new Uint8Array([1])),
+        () => createDevice("CLI", { fetch: send }),
+      ];
+      for (const call of calls)
+        await assert.rejects(call, InvalidApiResponseError);
+    }
+  });
+
+  test("is accepted by a call that reads none", async () => {
+    const { send } = recorder(() => new Response("OK"));
+    const api = new CloudApi({ token: "t", fetch: send });
+    await assert.doesNotReject(api.setServicePort("s", 8080));
+    await assert.doesNotReject(revokeToken("t", { fetch: send }));
   });
 });
 

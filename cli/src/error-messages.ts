@@ -22,6 +22,8 @@ type DeploymentFailure = NonNullable<
 /** A `{name}` a problem text is filled at: `{detail}`, or a refusal's value. */
 const PLACEHOLDER_PATTERN = /\{(\w+)\}/g;
 const FALLBACK_CODE = "cli_error";
+/** The SDK's code of a refusal that names none: its message is what the API said. */
+const UNNAMED_REFUSAL = "api_error";
 const USAGE_ERROR_CODE = "usage_error";
 /** Codes of the failures the core output module raises, by error name. */
 const CORE_ERROR_CODES = new Map([
@@ -214,16 +216,19 @@ function apiProblemKey(error: CloudApiError): string {
 }
 
 /**
- * An API refusal, its code and status kept for support. A refusal's values,
- * such as the Node.js versions the platform builds, fill its text.
+ * An API refusal, its code, or the text it has instead, and its status kept
+ * for support. A refusal's values, such as the Node.js versions the platform
+ * builds, fill its text.
  */
 export function describeApiError(
   error: CloudApiError,
   lang?: string,
 ): CliProblem {
+  const said =
+    error.code === UNNAMED_REFUSAL ? error.message.trim() : error.code;
   return {
     ...problemOf(apiProblemKey(error), lang, error.params),
-    details: [`${error.code} (HTTP ${error.status})`],
+    details: [`${said} (HTTP ${error.status})`],
   };
 }
 
