@@ -48,6 +48,8 @@ interface LogRead {
   follow: boolean;
   /** The last line printed: kept when the stream breaks, so the next read resumes after it. */
   cursor?: string;
+  /** The wait before the next reconnect: it grows until a line is printed. */
+  reconnectDelay: number;
   /** Called each time the API accepts the read. */
   onOpen: () => void;
 }
@@ -104,34 +106,31 @@ export async function logs(
     serviceId: service.id,
     serviceName,
     follow: logsOptions.follow === true,
+    reconnectDelay: INITIAL_LOG_RECONNECT_DELAY_MS,
     onOpen: () => {
       reconnection.wasLive = true;
       reconnection.refusalDelay = null;
     },
   };
-  let reconnectDelay = INITIAL_LOG_RECONNECT_DELAY_MS;
   while (true) {
     let didEnd: boolean | null;
     try {
-      didEnd = await retryableLogStream(read, reconnectDelay);
+      didEnd = await retryableLogStream(read);
     } catch (error) {
       if (!read.follow || !(reconnection.wasLive && isPassingRefusal(error)))
         throw error;
       await runtime.sleep(refusalWait(reconnection));
       continue;
     }
-    reconnectDelay = nextDelay(reconnectDelay);
+    read.reconnectDelay = nextDelay(read.reconnectDelay);
     if (didEnd === null) continue;
     if (didEnd || !read.follow) return;
-    await runtime.sleep(reconnectDelay);
+    await runtime.sleep(read.reconnectDelay);
   }
 }
 
 /** Whether the logs ended, or null when a follow lost its connection and is worth another read. */
-async function retryableLogStream(
-  read: LogRead,
-  delay: number,
-): Promise<boolean | null> {
+async function retryableLogStream(read: LogRead): Promise<boolean | null> {
   try {
     return await streamLogsOnce(read);
   } catch (error) {
@@ -141,7 +140,7 @@ async function retryableLogStream(
       error instanceof InvalidApiResponseError ||
       (error instanceof CliError && !isNetworkFailure(error));
     if (isFatal) throw error;
-    await read.runtime.sleep(delay);
+    await read.runtime.sleep(read.reconnectDelay);
     return null;
   }
 }
@@ -175,6 +174,7 @@ async function streamLogsOnce(read: LogRead): Promise<boolean> {
     const log = event.data;
     if (!isLogData(log)) throw new CliError("invalid_log_event");
     read.cursor = event.id ?? read.cursor;
+    read.reconnectDelay = INITIAL_LOG_RECONNECT_DELAY_MS;
     count += 1;
     result(
       runtime,

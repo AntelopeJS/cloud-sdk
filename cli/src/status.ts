@@ -1,4 +1,4 @@
-import type { CloudApi } from "@antelopejs/cloud-sdk";
+import { type CloudApi, CloudApiError } from "@antelopejs/cloud-sdk";
 import { type MessageKey, message } from "./i18n.js";
 import { result } from "./output.js";
 import { TERMINAL_STATUSES } from "./progress.js";
@@ -38,6 +38,8 @@ const IN_FLIGHT_LABELS = new Map<string, MessageKey>([
 ]);
 /** Revision states of an image built and still on its way to the service. */
 const ROLLING_OUT_STATES = new Set(["preparing", "pending"]);
+/** What the API answers for a history the caller may not read. */
+const HIDDEN_HISTORY_STATUSES = new Set([403, 404]);
 /** What a rollout is said to be doing when its deployment cannot be read. */
 const ROLLOUT_STATUS = "checking";
 
@@ -108,6 +110,9 @@ async function rollingOutDeployment(
  * else the rollout of a revision already built. The project read only knows
  * deployments that succeeded; a history the caller may not read just shows
  * none.
+ *
+ * @throws When the history could not be read for another reason: a service
+ * whose first deployment runs would show as not deployed
  */
 async function inFlightDeployment(
   api: CloudApi,
@@ -118,8 +123,12 @@ async function inFlightDeployment(
     return (
       buildingDeployment(history) ?? (await rollingOutDeployment(api, history))
     );
-  } catch {
-    return null;
+  } catch (error) {
+    const isHidden =
+      error instanceof CloudApiError &&
+      HIDDEN_HISTORY_STATUSES.has(error.status);
+    if (isHidden) return null;
+    throw error;
   }
 }
 

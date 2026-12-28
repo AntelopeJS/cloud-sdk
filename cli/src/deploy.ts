@@ -51,7 +51,7 @@ import {
 import { timeoutOf } from "./validation.js";
 import { ensureWorkspaceReady } from "./workspace.js";
 
-/** Progress streams in a row that may close without telling anything. */
+/** Progress streams in a row that may close without telling anything, or on a message too long to read. */
 const MAX_SILENT_STREAMS = 3;
 const STREAM_RECONNECT_DELAY_MS = 1_000;
 const SUCCEEDED = "succeeded";
@@ -138,7 +138,8 @@ function detach(run: DeployRun, followed: Followed): void {
  * Reads one progress stream until the deployment ends or the stream closes.
  * The status is null when the stream closed first — the server closes it on
  * its own restarts and on revoked access — or when a restarting server could
- * not open it.
+ * not open it. A stream cut at a message too long to read counts as silent:
+ * the next one may start with that message again.
  */
 async function readProgress(
   run: DeployRun,
@@ -157,6 +158,7 @@ async function readProgress(
   } catch (error) {
     const isRefused = error instanceof CloudApiError && !isServerFault(error);
     if (signal.aborted || isRefused) throw error;
+    if (error instanceof InvalidApiResponseError) isSilent = true;
   }
   return { status: null, isSilent };
 }
