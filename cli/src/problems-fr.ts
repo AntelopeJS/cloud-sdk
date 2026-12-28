@@ -139,7 +139,7 @@ export const FR: ProblemTexts = {
     ],
   },
   project_has_no_environment: {
-    title: "Le projet n’a aucun environnement où déployer",
+    title: "Le projet n’a pas d’environnement de production",
     fixes: ["Vérifiez le projet dans la console"],
   },
   rollback_revision_unavailable: {
