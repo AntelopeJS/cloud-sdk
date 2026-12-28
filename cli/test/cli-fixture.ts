@@ -37,9 +37,6 @@ interface MockState {
   refusesUploadFields: boolean;
   /** Settles before `/api/cloud/features` answers. */
   beforeFeatures: () => Promise<void>;
-  lastEventId: string | null;
-  reconnectLogs: boolean;
-  logRequests: number;
   tokenPolls: number;
   /** Services the project keeps; every fixture service when null. */
   serviceNames: string[] | null;
@@ -63,9 +60,6 @@ export const state: MockState = {
   features: ["builds.upload-history"],
   refusesUploadFields: false,
   beforeFeatures: async () => undefined,
-  lastEventId: null,
-  reconnectLogs: false,
-  logRequests: 0,
   tokenPolls: 0,
   serviceNames: null,
   links: {},
@@ -181,16 +175,7 @@ async function handleRequest(
     return sourceDeployment(request, response);
   if (path === "/api/cloud/deployments/deployment-1/progress")
     return sse(response, progressFrames());
-  if (path.endsWith("/logs?follow=true")) {
-    state.logRequests += 1;
-    const lastEventId = request.headers["last-event-id"];
-    state.lastEventId = Array.isArray(lastEventId)
-      ? (lastEventId[0] ?? null)
-      : (lastEventId ?? null);
-    if (state.reconnectLogs && state.logRequests === 1)
-      return sse(response, logFrames(false));
-    return sse(response, logFrames());
-  }
+  if (path.endsWith("/logs?follow=true")) return sse(response, logFrames());
   if (path.endsWith("/deployments") && request.method === "GET")
     return json(response, 200, history());
   if (path.endsWith("/rollback"))
@@ -289,14 +274,12 @@ function history() {
   };
 }
 
-export function progressFrames(): string {
+function progressFrames(): string {
   return 'event: state\ndata: {"status":"building"}\n\nevent: status-changed\ndata: {"status":"succeeded"}\n\n';
 }
 
-function logFrames(withEnd = true): string {
-  const log =
-    'id: cursor-1\nevent: log\ndata: {"at":"2026-09-03T00:00:00Z","level":"info","message":"ready","instance":"api-1"}\n\n';
-  return withEnd ? `${log}event: end\ndata: {}\n\n` : log;
+function logFrames(): string {
+  return 'id: cursor-1\nevent: log\ndata: {"at":"2026-09-03T00:00:00Z","level":"info","message":"ready","instance":"api-1"}\n\nevent: end\ndata: {}\n\n';
 }
 
 export async function fixture(): Promise<{

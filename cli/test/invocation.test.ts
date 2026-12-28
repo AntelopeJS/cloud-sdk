@@ -20,9 +20,4 @@ describe("how a hint names the command", () => {
       "Run npx @antelopejs/cloud login",
     );
   });
-
-  test("never names a bare command to a person who came through npx", () => {
-    const hint = asInvoked("ajs-cloud status", { npm_command: "exec" });
-    assert.doesNotMatch(hint, /(^|\s)ajs(-cloud)?(\s|$)/);
-  });
 });

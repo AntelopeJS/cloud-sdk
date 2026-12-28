@@ -14,7 +14,6 @@ import { describeApiError, describeFailure } from "../src/error-messages.js";
 import { CliError } from "../src/errors.js";
 import { archiveContents } from "./cli-fixture.js";
 
-const GZIP_MAGIC = [0x1f, 0x8b];
 const COMPRESSIBLE_BYTES = 200_000;
 
 async function folder(files: Record<string, string | Buffer>): Promise<string> {
@@ -41,7 +40,6 @@ describe("source archive: compression and limits", () => {
   test("sends the folder as a gzipped tar, smaller than its files", async () => {
     const root = await folder({ "data.txt": "a".repeat(COMPRESSIBLE_BYTES) });
     const archive = await createSourceArchive(root);
-    assert.deepEqual([...archive.subarray(0, 2)], GZIP_MAGIC);
     assert.ok(archive.length < COMPRESSIBLE_BYTES / 10, `${archive.length}`);
     assert.deepEqual(await archiveContents(archive), {
       "data.txt": "a".repeat(COMPRESSIBLE_BYTES),

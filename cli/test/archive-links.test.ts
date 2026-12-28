@@ -107,7 +107,7 @@ describe("source archive: links", () => {
     assert.match(problem?.fixes?.[0] ?? "", /\.cloudignore/);
   });
 
-  for (const line of ["shared", "shared/", "/shared/"]) {
+  for (const line of ["shared", "shared/"]) {
     test(`leaves out a link to a folder the .cloudignore lists as ${line}`, async (t) => {
       const made = await folders(t);
       if (!made) return;

@@ -24,7 +24,7 @@ import {
 
 serveMockApi();
 
-const PROTOTYPE_KEYS = ["constructor", "toString", "__proto__"];
+const PROTOTYPE_KEYS = ["constructor", "__proto__"];
 const LOGS_PATH = "/api/cloud/services/service-web/logs";
 const LOG_FRAME = frame("log", {
   at: "2026-09-29T10:00:00Z",

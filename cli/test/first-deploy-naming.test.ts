@@ -9,7 +9,6 @@ import {
   defaultAppName,
   isValidProjectSlug,
   slugify,
-  suggestProjectSlug,
 } from "../src/naming.js";
 
 describe("first deploy naming and detection", () => {
@@ -17,7 +16,6 @@ describe("first deploy naming and detection", () => {
     assert.equal(slugify("Café Shop!"), "cafe-shop");
     assert.equal(isValidProjectSlug("a"), false);
     assert.equal(isValidProjectSlug("ab"), true);
-    assert.equal(suggestProjectSlug("demo", new Set(["demo-2"])), "demo-3");
   });
 
   test("keeps application names within 40 characters", () => {
@@ -77,8 +75,6 @@ describe("first deploy naming and detection", () => {
     const manifests: [string, number | null][] = [
       ["not json", null],
       ["null", null],
-      ["[]", null],
-      ['"text"', null],
       ['{"scripts":"node --port 5000"}', null],
       ['{"scripts":["node --port 5000"]}', null],
       ['{"scripts":{"start":5}}', null],

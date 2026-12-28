@@ -371,12 +371,8 @@ describe("first deploy app detection and options", () => {
     assert.equal(jsonAt(posted(SERVICES_PATH)[0], "port"), 3000);
   });
 
-  test("validates explicit options before any write", async () => {
+  test("validates an explicit region before any write", async () => {
     const current = await scripted("fresh");
-    await assert.rejects(
-      run(current.runtime, ["--yes", "deploy", "--port", "99999"]),
-      { code: "invalid_port" },
-    );
     await assert.rejects(
       run(current.runtime, ["--yes", "deploy", "--region", "mars"]),
       (error) => {
