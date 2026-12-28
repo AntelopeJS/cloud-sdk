@@ -20,7 +20,7 @@ export const VARIABLES_FR: ProblemTexts = {
       "Avec le nom seul, la valeur se lit sur l’entrée standard, ou se demande dans un terminal.",
     fixes: [
       "Envoyez-la : ajs-cloud env set <service> {detail} < valeur.txt",
-      "Ou donnez-la sur la ligne de commande, sous la forme {detail}=valeur",
+      "Ou donnez-la sur la ligne de commande, après {detail} et un signe égal",
     ],
   },
 };

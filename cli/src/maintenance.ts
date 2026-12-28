@@ -18,10 +18,10 @@ interface ServiceTarget {
   service: Service;
 }
 
-/** The API's answer for a service it does not know as a managed database the caller manages. */
+/** The API's one answer for an app, and for a database the caller may not deploy. */
 const UNKNOWN_SERVICE = "cloud.errors.settings.unknown_service";
 
-/** A call on the service's window, an app refused as `not_a_database` under its name. */
+/** A call on the service's window, that answer told as `not_a_database` under the service's name. */
 async function onDatabase<Result>(
   service: Service,
   call: () => Promise<Result>,

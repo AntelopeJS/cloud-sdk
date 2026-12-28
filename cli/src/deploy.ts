@@ -18,6 +18,7 @@ import {
   readProjectConfig,
 } from "./config.js";
 import { consoleUrl } from "./console-urls.js";
+import { failureSentence } from "./error-messages.js";
 import { CliError } from "./errors.js";
 import { createFirstDeployment } from "./first-deploy.js";
 import { format, message } from "./i18n.js";
@@ -212,23 +213,37 @@ function timedOut(run: DeployRun, followed: Followed): CliError {
   });
 }
 
+/** Why a deployment failed, as `--json` records it and as a person reads it. */
+interface FailureReason {
+  recorded: string;
+  told: string;
+}
+
 /**
  * Why a deployment failed, when the platform recorded it: the deployment's
  * own failure, else why its build failed, with a hint to retry when the
  * platform failed rather than the source. Never fatal.
  */
-async function failureOf(run: DeployRun, deploymentId: string) {
+async function failureOf(
+  run: DeployRun,
+  deploymentId: string,
+): Promise<FailureReason | null> {
   try {
+    const { lang } = run.options;
     const detail = await run.api.readDeployment(deploymentId);
-    if (detail.failure?.key) return detail.failure.key;
+    if (detail.failure?.key) {
+      const told = failureSentence(detail.failure, lang);
+      return { recorded: detail.failure.key, told };
+    }
     const reason = detail.builds?.find(
       (build) => build.failureReason,
     )?.failureReason;
     if (!reason) return null;
     const retry = reason.platform
-      ? ` (${message("platformFailure", run.options.lang)})`
+      ? ` (${message("platformFailure", lang)})`
       : "";
-    return `${reason.summary}${retry}`;
+    const told = `${reason.summary}${retry}`;
+    return { recorded: told, told };
   } catch {
     return null;
   }
@@ -248,11 +263,11 @@ async function reportFailure(
       service,
       deploymentId: followed.deploymentId,
       status,
-      reason,
+      reason: reason?.recorded ?? null,
       url,
     });
   const because = reason
-    ? [`${message("failureReason", run.options.lang)} ${reason}`]
+    ? [`${message("failureReason", run.options.lang)} ${reason.told}`]
     : [];
   return new CliError(`deployment_${status}`, {
     detail: service,

@@ -94,6 +94,8 @@ interface ValueQuestion {
 interface ProjectChoice {
   slug: string;
   existing: Project | null;
+  /** The slugs of the projects the user can see. */
+  taken: ReadonlySet<string>;
 }
 
 /** Where a service is created: the project and its production environment. */
@@ -193,7 +195,7 @@ async function chooseProject(
   while (true) {
     const summary = projects.find((project) => project.slug === slug);
     if (!summary || slug === explicit) {
-      return { slug, existing: await readExisting(context, summary) };
+      return { slug, existing: await readExisting(context, summary), taken };
     }
     if (context.options.yes) {
       throw new CliError("project_slug_taken", {
@@ -207,7 +209,7 @@ async function chooseProject(
       defaultAnswer: false,
     });
     if (isConfirmed) {
-      return { slug, existing: await readExisting(context, summary) };
+      return { slug, existing: await readExisting(context, summary), taken };
     }
     slug = await askSlug(context, suggestProjectSlug(slug, taken));
   }
@@ -302,7 +304,7 @@ async function ensureProject(
   region: string,
 ): Promise<ProjectTarget> {
   if (choice.existing) return targetOf(choice.existing);
-  const taken = new Set<string>();
+  const taken = new Set(choice.taken);
   let slug = choice.slug;
   while (true) {
     try {

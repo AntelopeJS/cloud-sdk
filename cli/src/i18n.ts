@@ -235,7 +235,7 @@ const MESSAGES = {
     detachedStatus: "voir où il en est",
     detachedLogs: "lire les logs du service",
     messageUnrecorded:
-      "Cette plateforme n'enregistre pas encore les messages de déploiement : la version est déployée sans son message",
+      "Cette plateforme n’enregistre pas encore les messages de déploiement : la version est déployée sans son message",
     detachedConsole: "ou ouvrez",
     failureReason: "Raison :",
     platformFailure: "erreur de la plateforme, pas de votre code : redéployez",
