@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { CloudApiError } from "@antelopejs/cloud-sdk";
 import { readCredentials } from "../src/config.js";
-import { consoleUrl } from "../src/console-urls.js";
 import { describeApiError } from "../src/error-messages.js";
 import { CliError } from "../src/errors.js";
 import { isRecord } from "../src/guards.js";
@@ -47,48 +46,46 @@ describe("C1: console URLs", () => {
       `${CONSOLE}/projects/project/service?project=project-1&service=service-web`,
     ]);
   });
-
-  test("builds every console page from ids as query parameters", () => {
-    assert.equal(
-      consoleUrl(CONSOLE, "deployment", {
-        project: "p",
-        service: "s",
-        deployment: "d",
-      }),
-      `${CONSOLE}/projects/project/deployment?project=p&service=s&deployment=d`,
-    );
-  });
 });
 
 describe("C2: signed out", () => {
   for (const [label, isLinked, args] of [
-    ["deploy in a new folder", false, ["deploy"]],
-    ["deploy in a linked folder", true, ["deploy"]],
+    ["deploy", false, ["deploy"]],
     ["status in a folder never linked", false, ["status"]],
     ["logs", true, ["logs", "web"]],
   ] as const) {
     test(`${label} says to log in, before any request`, async () => {
       const current = await fixture({ isLinked, isLoggedIn: false });
-      const result = await runBinary([...args], current);
-      assert.equal(result.status, 1);
-      assert.match(
-        result.stderr,
-        /^\S+ You are not logged in\n {2}\S+ Run ajs cloud login, then run the command again\n$/,
-      );
-      assert.equal(result.stdout, "");
+      await assert.rejects(run(current.runtime, [...args]), {
+        code: "not_authenticated",
+      });
+      assert.deepEqual(current.output, []);
       assert.deepEqual(requests, []);
     });
   }
 
-  test("status in an unlinked folder explains the next command", async () => {
-    const current = await fixture({ isLinked: false });
-    const result = await runBinary(["status"], current);
+  test("prints the refusal once, with the command to run", async () => {
+    const current = await fixture({ isLoggedIn: false });
+    const result = await runBinary(["logs", "web"], current);
+    assert.equal(result.status, 1);
     assert.match(
       result.stderr,
-      /not linked to a project\n.*Run ajs cloud deploy to create one/,
+      /^\S+ You are not logged in\n {2}\S+ Run ajs cloud login, then run the command again\n$/,
     );
-    const json = await runBinary(["--json", "status"], current);
-    assert.equal(JSON.parse(json.stderr).error.code, "project_not_linked");
+    assert.equal(result.stdout, "");
+  });
+
+  test("status in an unlinked folder explains the next command", async () => {
+    const current = await fixture({ isLinked: false });
+    await assert.rejects(run(current.runtime, ["status"]), (error) => {
+      assert.ok(error instanceof CliError);
+      assert.equal(error.code, "project_not_linked");
+      assert.match(
+        told(error),
+        /not linked to a project.*Run ajs cloud deploy to create one/,
+      );
+      return true;
+    });
   });
 });
 

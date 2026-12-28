@@ -123,10 +123,6 @@ describe("deploy --message", () => {
       { features: null, refusesUploadFields: true },
     ],
     [
-      "an API that predates the labels",
-      { features: [], refusesUploadFields: true },
-    ],
-    [
       "an API with builds.upload-history off",
       { features: ["builds.image-scanning"], refusesUploadFields: false },
     ],

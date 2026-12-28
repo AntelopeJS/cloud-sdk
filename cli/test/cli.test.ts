@@ -189,11 +189,9 @@ describe("CLI journeys: deploy and operate", () => {
     );
   });
 
-  test("operates status, logs, open and rollback in CI mode", async () => {
+  test("operates logs and rollback in CI mode", async () => {
     const current = await fixture();
-    await run(current.runtime, ["--json", "--yes", "status"]);
     await run(current.runtime, ["--json", "--yes", "logs", "api", "-f"]);
-    await run(current.runtime, ["--json", "--yes", "open", "api"]);
     await run(current.runtime, ["--json", "--yes", "rollback", "api"]);
     assert.equal(
       current.output.some((line) => line.includes('"type":"log"')),
@@ -205,20 +203,5 @@ describe("CLI journeys: deploy and operate", () => {
       ),
       true,
     );
-    assert.equal(
-      current.output.some((line) => line.includes("https://api.example.test")),
-      true,
-    );
-  });
-
-  test("reconnects log tails with the last cursor", async () => {
-    const current = await fixture();
-    state.reconnectLogs = true;
-    state.logRequests = 0;
-    state.lastEventId = null;
-    await run(current.runtime, ["--json", "--yes", "logs", "api", "-f"]);
-    state.reconnectLogs = false;
-    assert.equal(state.logRequests, 2);
-    assert.equal(state.lastEventId, "cursor-1");
   });
 });

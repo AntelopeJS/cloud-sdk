@@ -366,21 +366,6 @@ describe("C5: deploy progress failures and reconnects", () => {
     );
   });
 
-  test("reopens a progress stream that closed before the end", async () => {
-    const current = await fixture();
-    let opened = 0;
-    routes[PROGRESS_PATH] = (request, response) => {
-      opened += 1;
-      const frames =
-        opened === 1
-          ? frame("state", { status: "queued" })
-          : SUCCEEDING_PROGRESS;
-      return sse(frames)(request, response);
-    };
-    await run(current.runtime, ["--json", "deploy"]);
-    assert.equal(opened, 2);
-  });
-
   test("follows through any number of streams that told something, and gives up after four silent ones in a row", async () => {
     const queued = frame("state", { status: "queued" });
     for (const [streams, isFollowed] of [

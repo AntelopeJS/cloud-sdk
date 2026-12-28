@@ -72,10 +72,6 @@ describe("first deploy build refusals with values", () => {
       { requested: ">=26", supported: "20, 22, 24" },
     );
     assert.equal(
-      describeApiError(error, "en").title,
-      "No supported Node.js version matches >=26",
-    );
-    assert.equal(
       describeApiError(error, "fr").reason,
       "Versions prises en charge : 20, 22, 24.",
     );

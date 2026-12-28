@@ -18,11 +18,10 @@ export interface TestUpload {
  */
 export async function receiveTestSource(
   request: IncomingMessage,
-  maxBytes = MAX_SOURCE_BYTES,
 ): Promise<TestUpload> {
   const parser = Busboy({
     headers: request.headers,
-    limits: { files: 1, fields: MAX_TEXT_FIELDS, fileSize: maxBytes },
+    limits: { files: 1, fields: MAX_TEXT_FIELDS, fileSize: MAX_SOURCE_BYTES },
   });
   const chunks: Buffer[] = [];
   const fields: Record<string, string> = {};

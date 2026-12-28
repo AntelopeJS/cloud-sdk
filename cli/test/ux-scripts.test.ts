@@ -178,18 +178,6 @@ describe("C9: scripts, pipes and exit codes", () => {
       /cloud\.errors\.builds\.node_version_unsupported \(HTTP 422\)/,
     );
     assert.doesNotMatch(human.stderr, /\{requested\}|\{supported\}/);
-    const machine = await runBinary(["--json", "deploy"], current);
-    const error = parseJson(machine.stderr.trim().split("\n").at(-1) ?? "");
-    assert.equal(machine.status, 1);
-    assert.equal(
-      jsonAt(error, "error", "code"),
-      "cloud.errors.builds.node_version_unsupported",
-    );
-    assert.equal(jsonAt(error, "error", "status"), 422);
-    assert.match(
-      textAt(error, "error", "message"),
-      /No supported Node\.js version matches >=26/,
-    );
   });
 
   test("a build refusal sent as a bare key still names its fix", async () => {

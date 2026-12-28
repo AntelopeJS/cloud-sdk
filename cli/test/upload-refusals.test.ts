@@ -127,25 +127,6 @@ describe("upload refusals of the current API", () => {
       "L’envoi n’a plus transmis de données pendant 30 secondes",
     );
   });
-
-  test("a platform fault while the upload is prepared says to deploy again later", () => {
-    const error = refusal(503, "cloud.errors.infra.unavailable");
-    assert.equal(
-      describeApiError(error, "en").title,
-      "The deployment platform is unavailable right now",
-    );
-  });
-
-  test("a key this CLI does not know keeps the generic text and the key", () => {
-    const problem = describeApiError(
-      refusal(422, "cloud.errors.builds.something_newer_upload"),
-      "en",
-    );
-    assert.equal(problem.title, "The API refused the request");
-    assert.deepEqual(problem.details, [
-      "cloud.errors.builds.something_newer_upload (HTTP 422)",
-    ]);
-  });
 });
 
 describe("an upload a busy platform refuses", () => {

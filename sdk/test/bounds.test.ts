@@ -110,7 +110,7 @@ describe("a stream its caller stops reading", () => {
       void (async () => {
         for await (const event of parseSse(new Response(open)))
           if (event.event === "end") break;
-        setTimeout(() => resolve(false), RELEASE_WAIT_MS);
+        setTimeout(() => resolve(false), RELEASE_WAIT_MS).unref();
       })();
     });
     assert.equal(released, true);
