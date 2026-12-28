@@ -47,8 +47,11 @@ const CREDENTIAL_SETTING =
 /** A credential set inside a YAML mapping written `{ key: value }`, and its value. */
 const INLINE_CREDENTIAL =
   /([{,][ \t]*["']?(?:_authToken|_auth|_password|npmAuthToken|npmAuthIdent)["']?\s*:\s*)(\$\{[^{}]*\}|"(?:[^"\\]|\\.)*"|'[^']*'|[^\s"'{},][^{},\n]*)/g;
-/** A value npm or Yarn reads from the environment: the file holds no secret. */
-const ENVIRONMENT_REFERENCE = /^\$\{[^}]*\}$/;
+/**
+ * A value npm or Yarn reads from the environment, with no fallback text
+ * (`${NAME:-text}`, `${NAME-text}`): the file holds no secret.
+ */
+const ENVIRONMENT_REFERENCE = /^\$\{[^}-]*-?\}$/;
 /** Every entry gets the same mtime so the same tree always packs to the same bytes. */
 const ENTRY_MTIME = new Date(0);
 const BYTES_PER_MIB = 1024 * 1024;
@@ -83,9 +86,10 @@ interface PackedFile {
   stats: Stats;
 }
 
-/** A file of the folder, by tar name, and whether the upload leaves it out. */
+/** A file or a link of the folder, by tar name, and whether the upload leaves it out. */
 interface ListedFile {
   name: string;
+  isLink: boolean;
   isIgnored: boolean;
 }
 
@@ -128,10 +132,10 @@ async function filesUnder(
           throw error;
         });
       }
+      const isLink = entry.isSymbolicLink();
       const isIgnored =
-        filter.ignores(name) ||
-        (entry.isSymbolicLink() && filter.ignores(`${name}/`));
-      return [{ name, isIgnored }];
+        filter.ignores(name) || (isLink && filter.ignores(`${name}/`));
+      return [{ name, isLink, isIgnored }];
     }),
   );
   return nested.flat();
@@ -141,6 +145,67 @@ function namesOf(files: ListedFile[]): string[] {
   return files.map((file) => file.name).sort();
 }
 
+/** The tar names of what links of the folder lead to, inside it; a link to nothing has none. */
+async function linkedNames(
+  folder: string,
+  links: ListedFile[],
+): Promise<string[]> {
+  const targets = await Promise.all(
+    links.map(({ name }) => realpath(join(folder, name)).catch(() => folder)),
+  );
+  return targets
+    .filter((target) => target !== folder && !isOutside(folder, target))
+    .map((target) => tarName(relative(folder, target)));
+}
+
+/** What an upload takes from a folder. */
+interface UploadPlan {
+  files: ListedFile[];
+  /** Whether the upload leaves a path out, by the rules or as what a left out env file links to. */
+  ignores: (name: string) => boolean;
+  /** Whether a path is an env file, by its name or as what a left out one links to. */
+  isEnvFile: (name: string) => boolean;
+  /** Whether a path is a registry file, by its name or as what one of that name links to. */
+  isRegistryFile: (name: string) => boolean;
+}
+
+/**
+ * Reads the folder and its rules. A secret stays one under the name a link
+ * leads to: `.env` linked to `secrets/prod` leaves out both, until
+ * `.cloudignore` takes either back.
+ */
+async function uploadPlan(root: string): Promise<UploadPlan> {
+  const rules = ignore().add(await ignoreRules(root));
+  const [folder, files] = await Promise.all([
+    realpath(root),
+    filesUnder(root, rules),
+  ]);
+  const links = files.filter((file) => file.isLink);
+  const [secrets, registryTargets] = await Promise.all([
+    linkedNames(
+      folder,
+      links.filter((link) => link.isIgnored && ENV_FILES.ignores(link.name)),
+    ),
+    linkedNames(
+      folder,
+      links.filter((link) => isRegistryConfig(link.name)),
+    ),
+  ]);
+  const isLinkedSecret = (name: string): boolean =>
+    secrets.some((path) => name === path || name.startsWith(`${path}/`)) &&
+    !rules.test(name).unignored;
+  return {
+    files: files.map((file) => ({
+      ...file,
+      isIgnored: file.isIgnored || isLinkedSecret(file.name),
+    })),
+    ignores: (name) => rules.ignores(name) || isLinkedSecret(name),
+    isEnvFile: (name) => ENV_FILES.ignores(name) || isLinkedSecret(name),
+    isRegistryFile: (name) =>
+      isRegistryConfig(name) || registryTargets.includes(name),
+  };
+}
+
 function tarName(path: string): string {
   return path.split(sep).join("/");
 }
@@ -148,7 +213,7 @@ function tarName(path: string): string {
 const DOCKERFILE = "Dockerfile";
 
 /** Whether the upload leaves a path of the folder out, by its rules or its default folders. */
-function isLeftOut(filter: Ignore, name: string): boolean {
+function isLeftOut(filter: Pick<Ignore, "ignores">, name: string): boolean {
   return filter.ignores(name) || isInDefaultIgnores(name);
 }
 
@@ -168,7 +233,7 @@ function isLeftOut(filter: Ignore, name: string): boolean {
 async function containedDockerfile(
   root: string,
   dockerfile: string,
-  filter: Ignore,
+  filter: Pick<Ignore, "ignores">,
 ): Promise<string> {
   const path = join(root, dockerfile);
   const [folder, target] = await Promise.all([
@@ -254,36 +319,38 @@ function isRegistryConfig(path: string): boolean {
 }
 
 /** A file's content as packed: a registry file loses its credentials, whatever name it is packed under. */
-async function packedContent(path: string): Promise<Buffer> {
+async function packedContent(
+  path: string,
+  isRegistryFile: boolean,
+): Promise<Buffer> {
   const content = await readFile(path);
-  if (!isRegistryConfig(path)) return content;
+  if (!isRegistryFile) return content;
   const kept = withoutCredentials(content.toString("utf8"));
   return kept === null ? content : Buffer.from(kept);
 }
 
 /** What packing a folder leaves out or changes that the user is told of. */
 export interface UploadNotice {
-  /** Env files the rules leave out, which the build may read. */
+  /** Env files the rules leave out, and what they link to, which the build may read. */
   envFiles: string[];
   /**
-   * `.npmrc` and `.yarnrc.yml` files packed without the lines that set a
-   * registry credential: the image would carry them.
+   * `.npmrc` and `.yarnrc.yml` files, or what they link to, packed without
+   * the lines that set a registry credential: the image would carry them.
    */
   credentialFiles: string[];
 }
 
 /** What {@link createSourceArchive} leaves out of the folder, or changes. */
 export async function uploadNotice(root: string): Promise<UploadNotice> {
-  const filter = ignore().add(await ignoreRules(root));
-  const files = await filesUnder(root, filter);
-  const envFiles = files.filter(
-    (file) => file.isIgnored && ENV_FILES.ignores(file.name),
+  const plan = await uploadPlan(root);
+  const envFiles = plan.files.filter(
+    (file) => file.isIgnored && plan.isEnvFile(file.name),
   );
-  const kept = files.filter((file) => !file.isIgnored);
+  const kept = plan.files.filter((file) => !file.isIgnored);
   const changed = await Promise.all(
     namesOf(kept).map(async (name) => {
       const path = join(root, name);
-      if (!isRegistryConfig(name)) return [];
+      if (!plan.isRegistryFile(name)) return [];
       if (!(await lstat(path)).isFile()) return [];
       const content = await readFile(path, "utf8");
       return withoutCredentials(content) === null ? [] : [name];
@@ -346,12 +413,11 @@ export async function createSourceArchive(
   dockerfile?: string,
   limits: SourceLimits = SOURCE_LIMITS,
 ): Promise<Buffer> {
-  const filter = ignore().add(await ignoreRules(root));
+  const plan = await uploadPlan(root);
   const suppliedDockerfile = dockerfile
-    ? await containedDockerfile(root, dockerfile, filter)
+    ? await containedDockerfile(root, dockerfile, plan)
     : undefined;
-  const files = await filesUnder(root, filter);
-  const listed = namesOf(files.filter((file) => !file.isIgnored));
+  const listed = namesOf(plan.files.filter((file) => !file.isIgnored));
   const names = dockerfile
     ? [...new Set([...listed, DOCKERFILE])].sort()
     : listed;
@@ -390,7 +456,10 @@ export async function createSourceArchive(
     if (linkname !== null) {
       archive.entry({ ...header, type: "symlink", linkname });
     } else if (stats.isFile()) {
-      archive.entry(header, await packedContent(path));
+      const source =
+        path === suppliedDockerfile ? tarName(relative(folder, path)) : name;
+      const isRegistryFile = plan.isRegistryFile(source);
+      archive.entry(header, await packedContent(path, isRegistryFile));
     }
   }
   archive.finalize();

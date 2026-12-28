@@ -1,8 +1,10 @@
+import { randomUUID } from "node:crypto";
 import {
-  chmod,
   lstat,
   mkdir,
   readFile,
+  realpath,
+  rename,
   rm,
   stat,
   writeFile,
@@ -64,26 +66,54 @@ export async function readCredentials(
   return value;
 }
 
+/** The file holding the saved session, its links followed; null when there is none. */
+async function savedSessionFile(path: string): Promise<string | null> {
+  try {
+    return await realpath(path);
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      "code" in error &&
+      error.code === MISSING_FILE
+    )
+      return null;
+    throw error;
+  }
+}
+
+/**
+ * Saves the session in a new file only its owner can read, put in place of
+ * the former one: whoever has that one open never sees the token.
+ */
 export async function writeCredentials(
   configHome: string,
   credentials: Credentials,
 ): Promise<void> {
   const path = join(configHome, CREDENTIALS_PATH);
   await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, `${JSON.stringify(credentials, null, 2)}\n`, {
-    mode: 0o600,
-  });
-  await chmod(path, 0o600);
+  const saved = (await savedSessionFile(path)) ?? path;
+  const draft = `${saved}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(draft, `${JSON.stringify(credentials, null, 2)}\n`, {
+      flag: "wx",
+      mode: 0o600,
+    });
+    await rename(draft, saved);
+  } catch (error) {
+    await rm(draft, { force: true });
+    throw error;
+  }
 }
 
-/** Forgets the saved session; false when there was none. */
+/**
+ * Forgets the saved session, readable or not, with the file a link leads to;
+ * false when there was none.
+ */
 export async function deleteCredentials(configHome: string): Promise<boolean> {
   const path = join(configHome, CREDENTIALS_PATH);
-  try {
-    await readFile(path);
-  } catch {
-    return false;
-  }
+  const saved = await savedSessionFile(path);
+  if (saved === null) return false;
+  await rm(saved);
   await rm(path, { force: true });
   return true;
 }

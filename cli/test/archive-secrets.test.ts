@@ -78,6 +78,25 @@ const REGISTRY_FILES: [string, string][] = [
     'npmRegistries: {\n  "//npm.acme.test": { "npmAlwaysAuth": true, \'npmAuthIdent\': ""}\n}\n',
   ],
   ['npmAuthToken: "${NPM_TOKEN}"\n', 'npmAuthToken: "${NPM_TOKEN}"\n'],
+  [
+    "//registry.npmjs.org/:_authToken=${NPM_TOKEN:-fake-token}\nfund=false\n",
+    "fund=false\n",
+  ],
+  ["_password=${NPM_PASSWORD-fake-token}\nfund=false\n", "fund=false\n"],
+  [
+    'npmScopes: {acme: {npmAuthToken: "${NPM_TOKEN:-fake-token}"}}\n',
+    'npmScopes: {acme: {npmAuthToken: ""}}\n',
+  ],
+  [
+    "npmScopes: {acme: {npmAuthToken: ${NPM_TOKEN-fake-token}}}\n",
+    'npmScopes: {acme: {npmAuthToken: ""}}\n',
+  ],
+  ['npmAuthToken: "${NPM_TOKEN:-}"\n', 'npmAuthToken: "${NPM_TOKEN:-}"\n'],
+  ["npmAuthToken: ${NPM_TOKEN-}\n", "npmAuthToken: ${NPM_TOKEN-}\n"],
+  [
+    'npmScopes: {acme: {npmAuthToken: "${NPM_TOKEN:-}"}}\n',
+    'npmScopes: {acme: {npmAuthToken: "${NPM_TOKEN:-}"}}\n',
+  ],
 ];
 
 serveMockApi();
@@ -257,6 +276,83 @@ describe("source archive: registry files", () => {
       ".npmrc",
       "web/.yarnrc.yml",
     ]);
+  });
+});
+
+describe("source archive: secrets behind a link of the folder", () => {
+  async function linked(
+    files: Record<string, string>,
+    links: Record<string, string>,
+  ): Promise<string | null> {
+    const root = await folder(files);
+    try {
+      for (const [name, target] of Object.entries(links))
+        await symlink(target, join(root, name));
+      return root;
+    } catch {
+      return null;
+    }
+  }
+
+  test("takes the credentials out of the file a registry file links to, and names it", async (t) => {
+    const root = await linked(
+      { "config/npmrc": `fund=false\n_authToken=${FAKE_TOKEN}\n` },
+      { ".npmrc": "config/npmrc" },
+    );
+    if (root === null) return t.skip("symbolic links cannot be created here");
+    const packed = await archiveContents(await createSourceArchive(root));
+    assert.equal(packed["config/npmrc"], "fund=false\n");
+    assert.deepEqual((await uploadNotice(root)).credentialFiles, [
+      "config/npmrc",
+    ]);
+    const asDockerfile = await archiveContents(
+      await createSourceArchive(root, "config/npmrc"),
+    );
+    assert.equal(asDockerfile.Dockerfile, "fund=false\n");
+  });
+
+  test("leaves out what an env file links to, a template aside, and names it", async (t) => {
+    const root = await linked(
+      {
+        "secrets/prod [1]": "SECRET=1",
+        "secrets/prod 1": "PUBLIC=1",
+        "envs/a/local": "SECRET=2",
+        ".env.example": "SECRET=",
+      },
+      {
+        ".env": "secrets/prod [1]",
+        ".env.local": "envs",
+        ".env.test": ".env.example",
+        ".env.gone": "nowhere",
+        ".env.outside": "..",
+      },
+    );
+    if (root === null) return t.skip("symbolic links cannot be created here");
+    assert.deepEqual(await archiveNames(await createSourceArchive(root)), [
+      ".env.example",
+      "secrets/prod 1",
+    ]);
+    assert.deepEqual((await uploadNotice(root)).envFiles, [
+      ".env",
+      ".env.gone",
+      ".env.local",
+      ".env.outside",
+      ".env.test",
+      "envs/a/local",
+      "secrets/prod [1]",
+    ]);
+  });
+
+  test("sends what an env file links to once .cloudignore takes either back", async (t) => {
+    for (const line of ["!.env", "!/secrets/prod"]) {
+      const root = await linked(
+        { "secrets/prod": "PUBLIC=1", ".cloudignore": `${line}\n` },
+        { ".env": "secrets/prod" },
+      );
+      if (root === null) return t.skip("symbolic links cannot be created here");
+      const names = await archiveNames(await createSourceArchive(root));
+      assert.ok(names.includes("secrets/prod"), line);
+    }
   });
 });
 
