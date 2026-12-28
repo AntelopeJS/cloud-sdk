@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, symlink, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readdir,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { describe, test } from "node:test";
+import { describe, test, type TestContext } from "node:test";
 import { createSourceArchive, uploadNotice } from "../src/archive.js";
 import { describeFailure } from "../src/error-messages.js";
 import { CliError } from "../src/errors.js";
@@ -169,6 +176,45 @@ describe("source archive: secrets left out", () => {
   });
 });
 
+/** A service folder whose `data` refuses to be listed, wherever the system and the user honor `chmod`. */
+async function folderWithUnreadableData(
+  t: TestContext,
+  cloudignore: string,
+): Promise<string> {
+  const root = await folder({
+    ".cloudignore": cloudignore,
+    "app.js": "",
+    "cache/.env": "SECRET=1",
+    "data/db": "",
+  });
+  const data = join(root, "data");
+  await chmod(data, 0);
+  t.after(() => chmod(data, 0o700));
+  return root;
+}
+
+describe("source archive: a folder that cannot be read", () => {
+  test("stops nothing when the upload leaves it out", async (t) => {
+    const root = await folderWithUnreadableData(t, "data/\n");
+    assert.deepEqual(await archiveNames(await createSourceArchive(root)), [
+      ".cloudignore",
+      "app.js",
+    ]);
+    assert.deepEqual((await uploadNotice(root)).envFiles, ["cache/.env"]);
+  });
+
+  test("stops the upload that needs it", async (t) => {
+    const root = await folderWithUnreadableData(t, "");
+    const isReadable = await readdir(join(root, "data")).then(
+      () => true,
+      () => false,
+    );
+    if (isReadable)
+      return t.skip("chmod does not stop this user from reading a folder here");
+    await assert.rejects(createSourceArchive(root), { code: "EACCES" });
+  });
+});
+
 describe("source archive: registry files", () => {
   test("packs a registry file without its credential lines, as the platform and the console rewrite it", async () => {
     const files = Object.fromEntries(
@@ -259,6 +305,13 @@ describe("source archive: the Dockerfile a service names", () => {
       createSourceArchive(root, "Dockerfile.web"),
       /dockerfile_left_out/,
     );
+  });
+
+  test("refuses a folder named as the Dockerfile", async () => {
+    const root = await folder({ "docker/Dockerfile": "FROM api\n" });
+    await assert.rejects(createSourceArchive(root, "docker"), {
+      code: "dockerfile_missing",
+    });
   });
 
   test("a registry file named as the Dockerfile loses its credentials too", async () => {
