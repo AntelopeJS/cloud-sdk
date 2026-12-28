@@ -21,17 +21,21 @@ const MINUTE_MS = 60_000;
 const PORT_PATTERN = /^\d+$/;
 const WEB_PROTOCOLS = ["http:", "https:"];
 
+const URL_SCHEME = /^\s*[a-z][a-z\d+.-]*:\/\//i;
+
 /**
- * An URL as it may be shown back: without the credentials, query or fragment
- * that make it invalid, since they may be secrets.
+ * A refused URL as it may be shown back, read as text since it may not parse:
+ * without what precedes its last `@`, its query or its fragment, which may be
+ * secrets. With an `@` after a `?` or a `#`, either side may be a password,
+ * so the scheme alone is left.
  */
-function shownUrl(url: URL): string {
-  const shown = new URL(url.href);
-  shown.username = "";
-  shown.password = "";
-  shown.search = "";
-  shown.hash = "";
-  return shown.href;
+function shownUrl(value: string): string {
+  const scheme = URL_SCHEME.exec(value)?.[0] ?? "";
+  const rest = value.slice(scheme.length);
+  const end = rest.search(/[?#]/);
+  const address = end === -1 ? rest : rest.slice(0, end);
+  if (rest.lastIndexOf("@") >= address.length) return `${scheme}…`;
+  return scheme + address.slice(address.lastIndexOf("@") + 1);
 }
 
 /**
@@ -44,7 +48,7 @@ export function normalizedApiUrl(value: string): string {
   try {
     url = new URL(value);
   } catch {
-    throw new CliError("invalid_api_url", value);
+    throw new CliError("invalid_api_url", shownUrl(value));
   }
   const isPlain =
     WEB_PROTOCOLS.includes(url.protocol) &&
@@ -52,7 +56,7 @@ export function normalizedApiUrl(value: string): string {
     !url.password &&
     !url.search &&
     !url.hash;
-  if (!isPlain) throw new CliError("invalid_api_url", shownUrl(url));
+  if (!isPlain) throw new CliError("invalid_api_url", shownUrl(value));
   return url.href.replace(/\/$/, "");
 }
 

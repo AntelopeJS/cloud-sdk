@@ -152,6 +152,11 @@ describe("invalid or distinct API endpoints", () => {
     userinfo: (url) => url.replace("http://", "http://user:password@"),
     protocol: (url) => url.replace("http:", "file:"),
     malformed: () => "not-a-url",
+    "userinfo of an unreadable URL": () => "https://user:password@bad host",
+    "userinfo holding a #": () => "https://user:pass#password@api.example.test",
+    "userinfo read as a host and a port": () =>
+      "https://password:12#34@api.example.test",
+    "userinfo without a scheme": () => "user:password@api.example.test",
   } satisfies Record<string, (url: string) => string>;
   for (const [kind, override] of Object.entries(overrides)) {
     test(`rejects ${kind} without sending a request`, async () => {

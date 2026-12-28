@@ -188,8 +188,10 @@ stops and names the linked folder: run the command from there, or name
 `.antelope` folder or a `cloud.json` that is a symbolic link leading outside
 the project folder.
 
-A symbolic link that stays inside the folder is uploaded as a link; what it
-points to is never read. `deploy` stops before sending anything on a link that
+A symbolic link that stays inside the folder is uploaded as a link. A file of
+the folder that an `.npmrc` or `.yarnrc.yml` links to is sent without its
+registry tokens, and what a left out env file links to is left out too, unless
+a `!` line in `.cloudignore` takes either back. `deploy` stops before sending anything on a link that
 leads outside the folder and names it: list it in a `.cloudignore`, or replace
 it with a copy of what it points to.
 
