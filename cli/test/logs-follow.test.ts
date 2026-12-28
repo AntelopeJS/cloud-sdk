@@ -120,6 +120,24 @@ describe("logs when the connection breaks", () => {
     assert.deepEqual(resumedFrom, [undefined, "c1"]);
   });
 
+  test("a follow that prints lines again reconnects as fast as the first time, one that prints none backs off", async () => {
+    const current = await fixture();
+    const sleeps: number[] = [];
+    current.runtime.sleep = async (milliseconds) => {
+      sleeps.push(milliseconds);
+    };
+    const silent = stream("");
+    followAnswers([
+      stream(line("c1", "one")),
+      silent,
+      silent,
+      stream(line("c2", "two")),
+      stream(frame("end", {})),
+    ]);
+    await run(current.runtime, ["logs", "web", "-f"]);
+    assert.deepEqual(sleeps, [500, 1_000, 2_000, 500]);
+  });
+
   test("a live follow outlasts a 503 of a restarting API, one that never opened does not", async () => {
     const unavailable: Answer = (response) =>
       json(response, 503, { error: "unavailable" });
