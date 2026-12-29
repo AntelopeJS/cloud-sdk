@@ -22,6 +22,7 @@ const REFUSALS: [number, string, Record<string, string>, RegExp, RegExp][] = [
     /^@acme\/ui is a package/,
     /^@acme\/ui est un paquet/,
   ],
+  [409, "builds.interrupted", {}, /interrupted before/, /interrompue avant/],
   [409, "builds.missing_port", {}, /port/, /port/],
   [409, "builds.not_upload_source", {}, /upload/, /envoi/],
   [409, "builds.quota_exhausted", {}, /build allowance/, /quota .*build/],

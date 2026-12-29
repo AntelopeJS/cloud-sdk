@@ -300,6 +300,7 @@ describe("C5: why a deployment failed", () => {
     ["builds.submit_timed_out", /15 minutes/],
     ["builds.workflow_missing", /lost track of this build/],
     ["builds.settlement_failed", /could not deploy its image/],
+    ["builds.interrupted", /interrupted before it started this build/],
     ["something_new", /^Reason: cloud\.errors\.something_new$/],
   ] as const)
     test(`a deployment failed as ${key} says so in words, or by its key`, async () => {
