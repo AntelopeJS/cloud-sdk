@@ -63,6 +63,11 @@ export const DEPLOYMENT_EN: ProblemTexts = {
     reason: "Its result is unknown and nothing was deployed: deploy again.",
     fixes: [DEPLOY_AGAIN],
   },
+  "api.buildInterrupted": {
+    title: "The platform was interrupted before it started this build",
+    reason: "Nothing was deployed: deploy again.",
+    fixes: [DEPLOY_AGAIN],
+  },
   "api.imageNotDeployed": {
     title: "The build succeeded, but the platform could not deploy its image",
     reason: "Your code is not the cause: deploy again.",
