@@ -6,6 +6,7 @@ import { serverPort } from "./server.js";
 
 const WAIT_MS = 200;
 const ANSWER_DELAY_MS = 50;
+const LATE_ANSWER_MS = 2000;
 const servers: ReturnType<typeof createServer>[] = [];
 
 after(() => {
@@ -33,15 +34,15 @@ function session(apiUrl: string) {
 
 describe("logout: revoking the saved token", () => {
   test(
-    "gives up on an API that accepts the connection and never answers",
+    "gives up on an API that answers only after the wait",
     {
       timeout: 5000,
     },
     async () => {
-      const apiUrl = await apiAnswering(() => undefined);
-      const started = Date.now();
+      const apiUrl = await apiAnswering((_request, response) => {
+        setTimeout(() => response.writeHead(200).end(), LATE_ANSWER_MS).unref();
+      });
       assert.equal(await revokeSavedToken(session(apiUrl), WAIT_MS), false);
-      assert.ok(Date.now() - started < WAIT_MS * 10);
     },
   );
 

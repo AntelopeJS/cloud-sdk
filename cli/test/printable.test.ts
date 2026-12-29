@@ -153,9 +153,10 @@ describe("a printable text", () => {
   });
 
   test("takes a time that follows the length of the text", () => {
-    const from = performance.now();
+    const from = process.cpuUsage();
     for (const piece of ["\u001b]", "\u009d", "\u001b[1", "\u001b ", "\u001b"])
       printable(piece.repeat(500_000));
-    assert.ok(performance.now() - from < 5_000);
+    const { user, system } = process.cpuUsage(from);
+    assert.ok(user + system < 5_000_000);
   });
 });
