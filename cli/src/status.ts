@@ -1,13 +1,15 @@
-import { type CloudApi, CloudApiError } from "@antelopejs/cloud-sdk";
-import { type MessageKey, message } from "./i18n.js";
+import {
+  type ActiveBuild,
+  type CloudApi,
+  CloudApiError,
+  type DeploymentHistory,
+} from "@antelopejs/cloud-sdk";
+import { message } from "./i18n.js";
 import { result } from "./output.js";
-import { TERMINAL_STATUSES } from "./progress.js";
+import { phaseLabel, TERMINAL_STATUSES } from "./progress.js";
 import { productionServices, publicUrl, type Service } from "./project.js";
 import { linkedContext } from "./session.js";
 import type { GlobalOptions, Runtime } from "./types.js";
-
-type DeploymentHistory = Awaited<ReturnType<CloudApi["deploymentHistory"]>>;
-type ActiveBuild = NonNullable<DeploymentHistory["activeBuilds"]>[number];
 
 /** A deployment still on its way to a service. */
 interface InFlightDeployment {
@@ -28,14 +30,6 @@ export interface ServiceStatus {
 const NOT_DEPLOYED_STATUS = "not_deployed";
 const DEPLOYING_STATUS = "deploying";
 const UNKNOWN_STATUS = "unknown";
-const IN_FLIGHT_LABELS = new Map<string, MessageKey>([
-  ["queued", "phaseQueued"],
-  ["starting", "phaseBuilding"],
-  ["running", "phaseBuilding"],
-  ["building", "phaseBuilding"],
-  ["checking", "phaseChecking"],
-  ["switching", "phaseSwitching"],
-]);
 /** Revision states of an image built and still on its way to the service. */
 const ROLLING_OUT_STATES = new Set(["preparing", "pending"]);
 /** What the API answers for a history the caller may not read. */
@@ -133,8 +127,7 @@ async function inFlightDeployment(
 }
 
 function inFlightLabel(inFlight: InFlightDeployment, lang?: string): string {
-  const key = IN_FLIGHT_LABELS.get(inFlight.status);
-  const phase = key ? message(key, lang) : inFlight.status;
+  const phase = phaseLabel(inFlight.status, lang);
   const position =
     inFlight.queuePosition === null
       ? ""

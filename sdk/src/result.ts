@@ -4,7 +4,7 @@ import {
   CloudApiError,
   InvalidApiResponseError,
 } from "./api-error.js";
-import { isObject, isRecord, isString } from "./guards.js";
+import { isRecord, isString } from "./guards.js";
 
 interface ApiErrorFields {
   code?: unknown;
@@ -54,7 +54,7 @@ function errorCode(body: ApiErrorBody | undefined): string {
 /** The string values a `{ message, params }` refusal interpolates. */
 function errorParams(body: ApiErrorBody | undefined): ApiErrorParams {
   const params = isString(body) ? undefined : body?.params;
-  if (!isObject(params)) return {};
+  if (!isRecord(params)) return {};
   return Object.fromEntries(
     Object.entries(params).filter(
       (entry): entry is [string, string] => typeof entry[1] === "string",

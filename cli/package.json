@@ -48,7 +48,6 @@
     "release": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm test && release-it",
     "sdk": "pnpm --dir ../sdk run build",
     "lint:fix": "oxlint --type-aware --fix && oxfmt .",
-    "format": "oxfmt .",
     "format:check": "oxfmt --check ."
   },
   "dependencies": {
@@ -68,7 +67,6 @@
     "oxlint": "1.99.0",
     "oxlint-tsgolint": "^7.0.2001",
     "release-it": "^19.2.4",
-    "release-it-changelogen": "^0.1.0",
     "rimraf": "^6.1.3",
     "typescript": "^5.9.3"
   },

@@ -26,15 +26,6 @@ function isEnabled(value: string | undefined): boolean {
   );
 }
 
-/** Whether someone can answer a prompt: as the core prompter decides it. */
-function isInteractiveSession(): boolean {
-  return (
-    process.stdin.isTTY === true &&
-    process.stderr.isTTY === true &&
-    !isEnabled(process.env.CI)
-  );
-}
-
 /** Whether the core task list animates: as it decides it itself. */
 function hasLiveTasks(): boolean {
   return (
@@ -82,7 +73,7 @@ export function defaultRuntime(): Runtime {
     configHome: process.env.XDG_CONFIG_HOME || join(homedir(), ".config"),
     ui: getProcessUi(),
     tasks: getProcessTasks(),
-    isInteractive: isInteractiveSession(),
+    isInteractive: createPrompter({ command: "" }).isInteractive,
     hasLiveProgress: hasLiveTasks(),
     prompter: createPrompter,
     open: openUrl,

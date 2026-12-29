@@ -1,6 +1,5 @@
 import { DEFAULT_DEPLOY_TIMEOUT_MINUTES } from "./constants.js";
 import { CliError } from "./errors.js";
-import { parseMaintenanceWindow } from "./maintenance-window.js";
 import {
   isValidPort,
   isValidProjectSlug,
@@ -12,9 +11,7 @@ import type {
   EnvSetOptions,
   GlobalOptions,
   LinkOptions,
-  MaintenanceSetOptions,
 } from "./types.js";
-import { uploadMessageOf } from "./upload-labels.js";
 import { assertVariableArgument } from "./variables.js";
 
 const MINUTE_MS = 60_000;
@@ -89,8 +86,6 @@ export function validateDeployArguments(
   service: string | undefined,
   options: DeployOptions,
 ): void {
-  timeoutOf(options.timeout);
-  uploadMessageOf(options.message);
   if (options.port !== undefined && !isValidPortText(options.port))
     throw new CliError("invalid_port", options.port);
   if (options.project !== undefined && !isValidProjectSlug(options.project))
@@ -114,17 +109,10 @@ export function validateEnvArguments(
   if (assignment !== undefined) assertVariableArgument(assignment, options);
 }
 
-/**
- * Fails before any request on a service name, or a maintenance window the
- * API would refuse.
- */
-export function validateMaintenanceArguments(
-  service: string,
-  options?: MaintenanceSetOptions,
-): void {
+/** Fails before any request on a service name the API would refuse. */
+export function validateMaintenanceArguments(service: string): void {
   if (!isValidServiceName(service))
     throw new CliError("invalid_service_name", service);
-  if (options !== undefined) parseMaintenanceWindow(options);
 }
 
 export function validateLinkOptions(options: LinkOptions): void {

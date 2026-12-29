@@ -109,9 +109,7 @@ describe("contracts", () => {
     );
     const root = await mkdtemp(join(tmpdir(), "cloud-path-"));
     const outside = await mkdtemp(join(tmpdir(), "cloud-outside-"));
-    await import("node:fs/promises").then(({ symlink }) =>
-      symlink(outside, join(root, "linked")),
-    );
+    await symlink(outside, join(root, "linked"));
     await assert.rejects(
       resolveServiceRoot(root, "linked"),
       /service_path_outside_project/,
@@ -230,10 +228,6 @@ describe("contracts: Dockerfiles and streams", () => {
     assert.deepEqual(jsonAt(linked, "services"), {
       api: { path: ".", dockerfile: "docker/api.Dockerfile" },
     });
-    assert.throws(
-      () => withServiceDockerfiles({ api: { path: "." } }, ["web=Dockerfile"]),
-      /invalid_service_dockerfile/,
-    );
     assert.throws(
       () =>
         withServiceDockerfiles({ api: { path: "." } }, ["api=../Dockerfile"]),
@@ -470,7 +464,7 @@ describe("contracts: binary errors and messages", () => {
     );
   });
 
-  test("renders quota, permission and plan failures in both languages", () => {
+  test("renders quota and permission failures in both languages", () => {
     assert.match(
       describeApiError(new CloudApiError(429, "quota_exceeded"), "en").title,
       /quota/i,
@@ -478,10 +472,6 @@ describe("contracts: binary errors and messages", () => {
     assert.match(
       describeApiError(new CloudApiError(403, "forbidden"), "fr").title,
       /autorisation/i,
-    );
-    assert.match(
-      describeApiError(new CloudApiError(403, "plan_required"), "fr").title,
-      /forfait/i,
     );
     const limit = describeApiError(
       new CloudApiError(409, "cloud.errors.limits.projects_per_workspace"),

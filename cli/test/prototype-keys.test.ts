@@ -10,7 +10,9 @@ import {
   withServiceDockerfiles,
 } from "../src/project.js";
 import {
+  activeBuildHistory,
   HISTORY_PATH,
+  PROJECT_PATH,
   fixture,
   frame,
   progressRuntime,
@@ -92,16 +94,9 @@ describe("prototype keys read as unknown values, never as table entries", () => 
 
     test(`a service status ${key} is shown as it is`, async () => {
       const current = await fixture();
-      const service = {
-        ...project().environments[0]?.services[0],
-        status: key,
-      };
-      routes["/api/cloud/projects/project-1"] = reply(200, {
-        ...project(),
-        environments: [
-          { id: "environment-1", name: "production", services: [service] },
-        ],
-      });
+      const value = project();
+      value.environments[0].services[0].status = key;
+      routes[PROJECT_PATH] = reply(200, value);
       await run(current.runtime, ["status"]);
       assert.deepEqual(current.output, [
         `web\t${key}\thttps://web.example.test`,
@@ -110,19 +105,7 @@ describe("prototype keys read as unknown values, never as table entries", () => 
 
     test(`a deployment in flight with status ${key} is shown as it is`, async () => {
       const current = await fixture();
-      routes[HISTORY_PATH] = reply(200, {
-        revisions: [],
-        desiredRevisionId: null,
-        activeBuilds: [
-          {
-            id: "build-1",
-            deploymentId: "deployment-1",
-            status: key,
-            queuePosition: 2,
-            createdAt: "2026-09-29T10:00:00Z",
-          },
-        ],
-      });
+      routes[HISTORY_PATH] = reply(200, activeBuildHistory(key));
       await run(current.runtime, ["status"]);
       assert.deepEqual(current.output, [
         `web\tdeploying (${key}, position in queue: 2)\thttps://web.example.test`,

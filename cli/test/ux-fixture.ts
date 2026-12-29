@@ -19,7 +19,7 @@ import { type Answers, type Captured, testRuntime } from "./runtime.js";
 import { serverPort } from "./server.js";
 import { receiveTestSource } from "./source-upload.js";
 
-type Handler = (
+export type Handler = (
   request: IncomingMessage,
   response: ServerResponse,
 ) => void | Promise<void>;
@@ -273,6 +273,22 @@ export async function waitFor(check: () => boolean): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
   assert.ok(check(), "condition never met");
+}
+
+export function activeBuildHistory(status: string) {
+  return {
+    revisions: [],
+    desiredRevisionId: null,
+    activeBuilds: [
+      {
+        id: "build-1",
+        deploymentId: "deployment-1",
+        status,
+        queuePosition: 2,
+        createdAt: "2026-09-29T10:00:00Z",
+      },
+    ],
+  };
 }
 
 export function rollingOutRevision(state: string) {

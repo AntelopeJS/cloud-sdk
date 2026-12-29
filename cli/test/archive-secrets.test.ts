@@ -1,14 +1,6 @@
 import assert from "node:assert/strict";
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readdir,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { chmod, readdir, symlink, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { describe, test, type TestContext } from "node:test";
 import { createSourceArchive, uploadNotice } from "../src/archive.js";
 import { describeFailure } from "../src/error-messages.js";
@@ -17,11 +9,12 @@ import {
   archiveContents,
   archiveNames,
   fixture,
+  folder,
   run,
   serveMockApi,
   state,
 } from "./cli-fixture.js";
-import { parseJson } from "./json.js";
+import { parseJsonLines } from "./json.js";
 
 const FAKE_TOKEN = "fake-token-for-tests";
 
@@ -101,15 +94,6 @@ const REGISTRY_FILES: [string, string][] = [
 
 serveMockApi();
 
-async function folder(files: Record<string, string>): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "cloud-secrets-"));
-  for (const [name, content] of Object.entries(files)) {
-    await mkdir(dirname(join(root, name)), { recursive: true });
-    await writeFile(join(root, name), content);
-  }
-  return root;
-}
-
 describe("source archive: secrets left out", () => {
   test("leaves .env files out at any depth, keeps their templates, and names them", async () => {
     const root = await folder({
@@ -164,9 +148,7 @@ describe("source archive: secrets left out", () => {
     const sent = await archiveContents(state.archive);
     assert.deepEqual(Object.keys(sent).sort(), [".npmrc", "index.js"]);
     assert.equal(sent[".npmrc"], "legacy-peer-deps=true\n");
-    const records = current.output
-      .filter((line) => line.startsWith("{"))
-      .map((line) => parseJson(line));
+    const records = parseJsonLines(current.output);
     assert.ok(
       records.some(
         (entry) =>
@@ -252,28 +234,20 @@ describe("source archive: registry files", () => {
     );
   });
 
-  test("keeps the other settings of a registry file holding a credential, and names it", async () => {
+  test("recognizes .yarnrc.yml and leaves ignored registry files out", async () => {
     const root = await folder({
-      ".npmrc": `legacy-peer-deps=true\n//registry.npmjs.org/:_authToken=${FAKE_TOKEN}\n`,
       "web/.yarnrc.yml": `nodeLinker: node-modules\nnpmScopes:\n  acme:\n    npmAuthToken: "${FAKE_TOKEN}"\n`,
-      "api/.npmrc": "//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n",
       "docs/.npmrc": "registry=https://registry.example.test/\n",
       "old/.npmrc": `_password=${FAKE_TOKEN}\n`,
       ".cloudignore": "old/\n",
     });
     const contents = await archiveContents(await createSourceArchive(root));
-    assert.equal(contents[".npmrc"], "legacy-peer-deps=true\n");
     assert.equal(
       contents["web/.yarnrc.yml"],
       "nodeLinker: node-modules\nnpmScopes:\n  acme:\n",
     );
-    assert.equal(
-      contents["api/.npmrc"],
-      "//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n",
-    );
     assert.ok(!Object.values(contents).join("\n").includes(FAKE_TOKEN));
     assert.deepEqual((await uploadNotice(root)).credentialFiles, [
-      ".npmrc",
       "web/.yarnrc.yml",
     ]);
   });

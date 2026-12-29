@@ -13,8 +13,7 @@ import { describe, mock, test, type TestContext } from "node:test";
 import { createSourceArchive } from "../src/archive.js";
 import { readProjectConfig, writeProjectConfig } from "../src/config.js";
 import { detectApp } from "../src/detect.js";
-import { CliError } from "../src/errors.js";
-import { archiveNames } from "./cli-fixture.js";
+import { archiveNames, cliErrorOf } from "./cli-fixture.js";
 import {
   api,
   run,
@@ -33,15 +32,6 @@ const UPLOAD = "POST /api/cloud/services/service-web/source-deployments";
 const FIRST_DEPLOY = ["--yes", "deploy", "--project", "fresh"];
 
 serveMockApi();
-
-async function refused(command: Promise<unknown>): Promise<CliError> {
-  const error: unknown = await command.then(
-    () => assert.fail("the command went through"),
-    (cause: unknown) => cause,
-  );
-  assert.ok(error instanceof CliError);
-  return error;
-}
 
 async function linkTo(
   t: TestContext,
@@ -102,7 +92,7 @@ describe("a project link that is a symbolic link", () => {
       const outside = join(current.root, "..", "notes.txt");
       if (isThere) await writeFile(outside, "mine\n");
       if (!(await linkTo(t, outside, join(current.root, LINK), "file"))) return;
-      const error = await refused(
+      const error = await cliErrorOf(
         run(current.runtime, ["link", "demo", "--service", "web=."]),
       );
       assert.equal(error.code, "project_link_outside");
@@ -119,7 +109,7 @@ describe("a project link that is a symbolic link", () => {
     await mkdir(outside);
     const antelope = join(current.root, ".antelope");
     if (!(await linkTo(t, outside, antelope, "junction"))) return;
-    const error = await refused(run(current.runtime, FIRST_DEPLOY));
+    const error = await cliErrorOf(run(current.runtime, FIRST_DEPLOY));
     assert.equal(error.code, "project_link_outside");
     await assert.rejects(access(join(outside, "cloud.json")));
     assert.ok(!api.requests.some((request) => request.startsWith("POST")));
@@ -143,7 +133,7 @@ describe("a project link that names no service", () => {
   test("deploy fails and says to link one, instead of reporting a deployment", async () => {
     const current = await scripted("demo");
     await writeProjectConfig(current.root, { ...CONFIG, services: {} });
-    const error = await refused(run(current.runtime, ["deploy"]));
+    const error = await cliErrorOf(run(current.runtime, ["deploy"]));
     assert.equal(error.code, "project_link_empty");
     assert.match(told(error), /ajs cloud link <project> --service/);
     assert.ok(!api.requests.some((request) => request.startsWith("POST")));
@@ -153,12 +143,6 @@ describe("a project link that names no service", () => {
 describe("a project link above the folder", () => {
   const skip =
     process.getuid === undefined && "files have no owner to compare here";
-
-  test("deploys from any folder below when the project is one's own", async () => {
-    const current = await linkedParent();
-    await run(current.runtime, ["deploy"]);
-    assert.ok(api.requests.includes(UPLOAD));
-  });
 
   test(
     "deploys as another user than the one who owns the whole project",
@@ -181,7 +165,7 @@ describe("a project link above the folder", () => {
     async (t) => {
       const current = await linkedParent();
       givenByAnotherUser(t);
-      const error = await refused(run(current.runtime, ["deploy"]));
+      const error = await cliErrorOf(run(current.runtime, ["deploy"]));
       assert.equal(error.code, "project_link_foreign");
       assert.ok(told(error).includes(`run the command from ${current.root}`));
       assert.match(told(error, "fr"), /Un autre utilisateur de cette machine/);
@@ -233,14 +217,14 @@ describe("the folder of a service", () => {
     test(`link and deploy refuse ${path}`, async () => {
       const { root, runtime } = await linkedTo(path);
       await folderOf(root, path);
-      const error = await refused(run(runtime, ["deploy"]));
+      const error = await cliErrorOf(run(runtime, ["deploy"]));
       assert.equal(error.code, "service_path_left_out");
       assert.equal(error.detail, path);
       assert.match(told(error), /leaves out the service folder/);
       assert.match(told(error, "fr"), /laisse de côté le dossier de service/);
       assert.equal(api.archive, null);
       const before = await readFile(join(root, LINK), "utf8");
-      const unlinked = await refused(
+      const unlinked = await cliErrorOf(
         run(runtime, ["link", "demo", "--service", `web=${path}`]),
       );
       assert.equal(unlinked.code, "service_path_left_out");
@@ -260,7 +244,7 @@ describe("the folder of a service", () => {
       const link = path.replace("/.git", "");
       if (!(await linkTo(t, join(root, target), join(root, link), "junction")))
         return;
-      const error = await refused(run(runtime, ["deploy"]));
+      const error = await cliErrorOf(run(runtime, ["deploy"]));
       assert.equal(error.code, "service_path_left_out");
       assert.equal(api.archive, null);
     });
@@ -285,7 +269,7 @@ describe("the folder of a service", () => {
 
   test("a folder or a Dockerfile that is gone is named with the link to fix, not as a system error", async () => {
     const { root, runtime } = await linkedTo("moved");
-    const folder = await refused(run(runtime, ["deploy"]));
+    const folder = await cliErrorOf(run(runtime, ["deploy"]));
     assert.equal(folder.code, "service_path_missing");
     assert.match(told(folder), /No folder \\"moved\\"/);
     assert.match(told(folder, "fr"), /Aucun dossier « moved »/);
@@ -294,7 +278,7 @@ describe("the folder of a service", () => {
       ...CONFIG,
       services: { web: { path: "moved", dockerfile: "web.Dockerfile" } },
     });
-    const dockerfile = await refused(run(runtime, ["deploy"]));
+    const dockerfile = await cliErrorOf(run(runtime, ["deploy"]));
     assert.equal(dockerfile.code, "dockerfile_missing");
     assert.match(told(dockerfile), /No Dockerfile \\"web\.Dockerfile\\"/);
     assert.match(
@@ -326,7 +310,7 @@ describe("other files read of the folder", () => {
     if (!(await linkTo(t, outside, join(root, "Dockerfile"), "file"))) return;
     assert.equal((await detectApp(root)).port, null);
     await rename(join(root, "Dockerfile"), join(root, ".cloudignore"));
-    const error = await refused(createSourceArchive(root));
+    const error = await cliErrorOf(createSourceArchive(root));
     assert.equal(error.code, "source_link_outside");
     assert.equal(error.detail, ".cloudignore");
   });

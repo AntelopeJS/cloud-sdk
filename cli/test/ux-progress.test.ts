@@ -3,7 +3,8 @@ import { describe, test } from "node:test";
 import { type TaskHandle, TaskList } from "@antelopejs/core/cli";
 import { CliError } from "../src/errors.js";
 import { DeployProgress, HEARTBEAT_INTERVAL_MS } from "../src/progress.js";
-import { jsonAt, parseJson } from "./json.js";
+import { cliErrorOf } from "./cli-fixture.js";
+import { type JsonValue, jsonAt, parseJson } from "./json.js";
 import {
   CONSOLE,
   CONTROL_CODES,
@@ -115,7 +116,7 @@ describe("C5: deploy progress", () => {
     const { runtime, output } = progressRuntime(clock);
     const progress = new DeployProgress(runtime, {}, "web", 0);
     progress.update({ event: "status-changed", data: { status: "building" } });
-    clock.now = 48_000;
+    clock.now = 48_400;
     progress.update({ event: "build-progress", data: { phase: "succeeded" } });
     clock.now = 90_000;
     progress.tick();
@@ -281,6 +282,18 @@ describe("C5: deploy progress on a terminal and its endings", () => {
   });
 });
 
+async function failedDeploy(detail: Record<string, JsonValue>) {
+  const current = await fixture();
+  routes[PROGRESS_PATH] = sse(frame("status-changed", { status: "failed" }));
+  routes["/api/cloud/deployments/deployment-1"] = reply(200, {
+    id: "deployment-1",
+    status: "failed",
+    ...detail,
+  });
+  const error = await cliErrorOf(run(current.runtime, ["deploy"]));
+  return { current, error };
+}
+
 describe("C5: why a deployment failed", () => {
   for (const [key, reason] of [
     ["builds.submit_rejected", /build platform refused/],
@@ -290,29 +303,16 @@ describe("C5: why a deployment failed", () => {
     ["something_new", /^Reason: cloud\.errors\.something_new$/],
   ] as const)
     test(`a deployment failed as ${key} says so in words, or by its key`, async () => {
-      const current = await fixture();
-      routes[PROGRESS_PATH] = sse(
-        frame("status-changed", { status: "failed" }),
-      );
-      routes["/api/cloud/deployments/deployment-1"] = reply(200, {
-        id: "deployment-1",
-        status: "failed",
+      const { error } = await failedDeploy({
         failure: { key: `cloud.errors.${key}`, params: {} },
       });
-      await assert.rejects(
-        run(current.runtime, ["deploy"]),
-        (error: CliError) => reason.test(error.details[0] ?? ""),
-      );
+      assert.match(error.details[0] ?? "", reason);
     });
 });
 
 describe("C5: deploy progress failures and reconnects", () => {
   test("a failed build gives why it failed, and a retry hint when the platform did", async () => {
-    const current = await fixture();
-    routes[PROGRESS_PATH] = sse(frame("status-changed", { status: "failed" }));
-    routes["/api/cloud/deployments/deployment-1"] = reply(200, {
-      id: "deployment-1",
-      status: "failed",
+    const { error } = await failedDeploy({
       failure: null,
       builds: [
         { id: "build-0", status: "succeeded", failureReason: null },
@@ -328,24 +328,14 @@ describe("C5: deploy progress failures and reconnects", () => {
         },
       ],
     });
-    await assert.rejects(
-      run(current.runtime, ["deploy"]),
-      (error: CliError) => {
-        assert.equal(
-          error.details[0],
-          "Reason: no space left on device (a platform error, not your code: deploy again)",
-        );
-        return true;
-      },
+    assert.equal(
+      error.details[0],
+      "Reason: no space left on device (a platform error, not your code: deploy again)",
     );
   });
 
   test("a failed build of the source's own gives its reason without a retry hint", async () => {
-    const current = await fixture();
-    routes[PROGRESS_PATH] = sse(frame("status-changed", { status: "failed" }));
-    routes["/api/cloud/deployments/deployment-1"] = reply(200, {
-      id: "deployment-1",
-      status: "failed",
+    const { error } = await failedDeploy({
       failure: null,
       builds: [
         {
@@ -360,13 +350,7 @@ describe("C5: deploy progress failures and reconnects", () => {
         },
       ],
     });
-    await assert.rejects(
-      run(current.runtime, ["deploy"]),
-      (error: CliError) => {
-        assert.equal(error.details[0], "Reason: exit code: 3");
-        return true;
-      },
-    );
+    assert.equal(error.details[0], "Reason: exit code: 3");
   });
 
   test("follows through any number of streams that told something, and gives up after four silent ones in a row", async () => {

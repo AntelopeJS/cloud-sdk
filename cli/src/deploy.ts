@@ -361,13 +361,7 @@ async function uploadAndFollow(
     run.labels === null
       ? {}
       : { folderName: folderNameOf(sourceRoot), message: run.labels.message };
-  const receipt = await sendArchive(run, service, archive, labels).catch(
-    (error: unknown) => {
-      if (error instanceof InvalidApiResponseError)
-        throw new CliError(error.code, { cause: error });
-      throw error;
-    },
-  );
+  const receipt = await sendArchive(run, service, archive, labels);
   const followed: Followed = {
     service,
     deploymentId: receipt.deploymentId,

@@ -1,12 +1,8 @@
-import type { ProblemText, ProblemTexts } from "./problem-text.js";
+import type { ProblemTexts } from "./problem-text.js";
 
-const CLOUDIGNORE_FIX =
+export const CLOUDIGNORE_FIX =
   "Listez ce dont le build n’a pas besoin dans un .cloudignore, comme les sorties de build ou les données de test";
 const UPGRADE_FIX = "Ou changez de forfait dans la console";
-const ARCHIVE_TOO_LARGE: ProblemText = {
-  title: "L’archive dépasse 95 Mio",
-  fixes: [CLOUDIGNORE_FIX],
-};
 
 /** Un dossier qui dépasse les bornes d’un envoi, avant ou après l’envoi. */
 export const SOURCE_FR: ProblemTexts = {
@@ -52,8 +48,9 @@ export const SOURCE_FR: ProblemTexts = {
     fixes: [CLOUDIGNORE_FIX],
   },
   source_archive_too_large: {
-    ...ARCHIVE_TOO_LARGE,
+    title: "L’archive dépasse 95 Mio",
     reason: "Compressé, le dossier fait {detail}.",
+    fixes: [CLOUDIGNORE_FIX],
   },
   "api.archiveTooLarge": {
     title: "L’envoi dépasse la taille que l’API accepte",

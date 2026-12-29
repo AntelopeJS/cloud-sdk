@@ -1,8 +1,7 @@
 import type { RevisionSummary } from "@antelopejs/cloud-sdk";
 import { format, message } from "./i18n.js";
 import { result } from "./output.js";
-import { serviceByName } from "./project.js";
-import { linkedContext } from "./session.js";
+import { serviceTarget } from "./session.js";
 import type { GlobalOptions, Runtime } from "./types.js";
 
 const SHORT_COMMIT_LENGTH = 7;
@@ -44,11 +43,7 @@ export async function revisions(
   options: GlobalOptions,
   serviceName: string,
 ): Promise<void> {
-  const { config, api } = await linkedContext(runtime, options);
-  const service = serviceByName(
-    await api.readProject(config.project),
-    serviceName,
-  );
+  const { api, service } = await serviceTarget(runtime, options, serviceName);
   const history = await api.deploymentHistory(service.id);
   const rows = history.revisions.map(rowOf);
   const lang = options.lang;

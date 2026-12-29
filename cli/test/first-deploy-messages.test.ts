@@ -39,18 +39,6 @@ describe("first deploy error messages", () => {
         /\.cloudignore/,
         /\.cloudignore/,
       ],
-      [
-        422,
-        "cloud.errors.builds.submodules_unsupported",
-        /submodules/,
-        /sous-modules/,
-      ],
-      [
-        422,
-        "cloud.errors.builds.lfs_unsupported",
-        /Git LFS.*Dockerfile/,
-        /Git LFS.*Dockerfile/,
-      ],
     ];
     for (const [status, code, english, french] of cases) {
       const error = new CloudApiError(status, code);

@@ -46,7 +46,7 @@ function setCommand(runtime: Runtime): Command {
         self: Command,
       ) => {
         const options = globals(self);
-        validateMaintenanceArguments(service, setOptions);
+        validateMaintenanceArguments(service);
         await (
           await actions(options)
         ).maintenanceSet(runtime, options, service, setOptions);

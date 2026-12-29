@@ -51,8 +51,6 @@ const COMMANDER_PREFIX = "commander.";
 const JSON_FLAGS = ["--json", "-j"];
 /** `-j` in a group of short flags, as `-yj`: only after flags that take no value. */
 const GROUPED_JSON_FLAG = /^-[fqvy]*j/;
-const LANG_FLAG = "--lang";
-const LANG_ASSIGNMENT = `${LANG_FLAG}=`;
 const VERBOSE_FLAG = "--verbose";
 /** Only this spelling takes channels, as in `ajs`: `--verbose=api`. */
 const VERBOSE_ASSIGNMENT = `${VERBOSE_FLAG}=`;
@@ -82,15 +80,6 @@ function normalizeVerboseArguments(args: string[]): string[] {
       ? `${VERBOSE_ASSIGNMENT}${ALL_CHANNELS}`
       : arg,
   );
-}
-
-/** The language asked for, read before Commander could parse it. */
-function requestedLanguage(args: string[]): string | undefined {
-  const index = args.indexOf(LANG_FLAG);
-  if (index >= 0) return args[index + 1];
-  return args
-    .find((value) => value.startsWith(LANG_ASSIGNMENT))
-    ?.slice(LANG_ASSIGNMENT.length);
 }
 
 /**
@@ -123,11 +112,7 @@ const isJson = optionArguments(args).some(
 const program = createCloudCommand().name(commandName());
 
 function language(): string | undefined {
-  return (
-    program.opts<GlobalOptions>().lang ??
-    requestedLanguage(args) ??
-    process.env.LANG
-  );
+  return program.opts<GlobalOptions>().lang;
 }
 
 /**

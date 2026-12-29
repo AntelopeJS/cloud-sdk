@@ -7,7 +7,7 @@ import {
   type ServerResponse,
 } from "node:http";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { buffer } from "node:stream/consumers";
 import { after, before } from "node:test";
 import { gunzipSync } from "node:zlib";
@@ -37,7 +37,6 @@ interface MockState {
   refusesUploadFields: boolean;
   /** Settles before `/api/cloud/features` answers. */
   beforeFeatures: () => Promise<void>;
-  tokenPolls: number;
   /** Services the project keeps; every fixture service when null. */
   serviceNames: string[] | null;
   /** The services each one links to, by id. */
@@ -60,7 +59,6 @@ export const state: MockState = {
   features: ["builds.upload-history"],
   refusesUploadFields: false,
   beforeFeatures: async () => undefined,
-  tokenPolls: 0,
   serviceNames: null,
   links: {},
   sourceWrites: [],
@@ -150,17 +148,13 @@ function readAnswer(path: string): { status: number; body: JsonValue } | null {
   }
 }
 
-function recordAuthorization(request: IncomingMessage): void {
-  state.authorizations.push(request.headers.authorization ?? "");
-}
-
 async function handleRequest(
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<void> {
   const path = request.url ?? "";
   state.requests.push(`${request.method} ${path}`);
-  recordAuthorization(request);
+  state.authorizations.push(request.headers.authorization ?? "");
   if (
     path.endsWith("/source-root-path") ||
     path.endsWith("/source-shared-paths")
@@ -184,11 +178,6 @@ async function handleRequest(
 }
 
 function token(response: ServerResponse): void {
-  state.tokenPolls += 1;
-  if (state.tokenPolls === 1) {
-    json(response, 428, { error: "authorization_pending" });
-    return;
-  }
   json(response, 200, {
     access_token: "secret-token",
     token_type: "Bearer",
@@ -328,17 +317,32 @@ export async function run(runtime: Runtime, args: string[]): Promise<void> {
     .parseAsync(["node", "cloud", ...args]);
 }
 
-export async function runFailure(
-  runtime: Runtime,
-  args: string[],
-): Promise<CliError> {
+export async function cliErrorOf(work: Promise<unknown>): Promise<CliError> {
   try {
-    await run(runtime, args);
+    await work;
   } catch (error) {
     if (error instanceof CliError) return error;
     throw error;
   }
   throw new Error("the command did not fail");
+}
+
+export async function runFailure(
+  runtime: Runtime,
+  args: string[],
+): Promise<CliError> {
+  return cliErrorOf(run(runtime, args));
+}
+
+export async function folder(
+  files: Record<string, string | Buffer>,
+): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), "cloud-files-"));
+  for (const [name, content] of Object.entries(files)) {
+    await mkdir(dirname(join(root, name)), { recursive: true });
+    await writeFile(join(root, name), content);
+  }
+  return root;
 }
 
 export function runBinary(
@@ -378,14 +382,7 @@ export async function archiveContents(
 }
 
 export async function archiveNames(archive: Buffer): Promise<string[]> {
-  const unpack = extract();
-  const names: string[] = [];
-  unpack.end(gunzipSync(archive));
-  for await (const entry of unpack) {
-    names.push(entry.header.name);
-    entry.resume();
-  }
-  return names;
+  return Object.keys(await archiveContents(archive));
 }
 
 /** Starts the mock API before the file's tests and stops it after them. */

@@ -13,8 +13,6 @@ const NPM_EXEC = "exec";
  * person has: one who came through npx has neither `ajs` nor `ajs-cloud` on
  * the PATH, and a bare name passed to npx would fetch whatever package holds
  * that name on the registry.
- *
- * @param env Environment of the process
  */
 export function commandName(env: NodeJS.ProcessEnv = process.env): string {
   return env.npm_command === NPM_EXEC ? NPX_COMMAND : PLUGIN_COMMAND;
@@ -23,9 +21,6 @@ export function commandName(env: NodeJS.ProcessEnv = process.env): string {
 /**
  * A text of this package with each command it names written the way the
  * person runs it. The texts themselves write `ajs-cloud`, the binary.
- *
- * @param text Hint, example or message
- * @param env Environment of the process
  */
 export function asInvoked(
   text: string,

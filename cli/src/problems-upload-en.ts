@@ -1,4 +1,5 @@
 import type { ProblemTexts } from "./problem-text.js";
+import { CLOUDIGNORE_FIX } from "./problems-source-en.js";
 
 /** Refusals of an upload: the API's, and the CLI's own of its `--message`. */
 export const UPLOAD_EN: ProblemTexts = {
@@ -21,9 +22,7 @@ export const UPLOAD_EN: ProblemTexts = {
     title:
       "Once expanded, this folder holds more than {limit} or {files} files",
     reason: "That is the most one source may hold.",
-    fixes: [
-      "List what the build does not need in a .cloudignore, such as build output or test data",
-    ],
+    fixes: [CLOUDIGNORE_FIX],
   },
   "api.uploadsBusy": {
     title: "The platform is busy preparing other uploads",

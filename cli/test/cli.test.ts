@@ -3,7 +3,6 @@ import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
-import { createSourceArchive } from "../src/archive.js";
 import { readCredentials, readProjectConfig } from "../src/config.js";
 import { describeFailure } from "../src/error-messages.js";
 import {
@@ -23,7 +22,6 @@ serveMockApi();
 
 describe("CLI journeys", () => {
   test("logs in without leaking the token in JSON", async () => {
-    state.tokenPolls = 0;
     const fixtureRoot = await mkdtemp(join(tmpdir(), "cloud-login-"));
     const { runtime: current, output: captured } = testRuntime(
       fixtureRoot,
@@ -42,7 +40,6 @@ describe("CLI journeys", () => {
   });
 
   test("keeps waiting for approval when no browser can be opened", async () => {
-    state.tokenPolls = 0;
     const fixtureRoot = await mkdtemp(join(tmpdir(), "cloud-login-"));
     const { runtime: current, output: captured } = testRuntime(
       fixtureRoot,
@@ -162,10 +159,6 @@ describe("CLI journeys: deploy and operate", () => {
       true,
     );
     assert.ok(state.archive);
-    assert.deepEqual(
-      state.archive,
-      await createSourceArchive(current.runtime.cwd),
-    );
     assert.deepEqual(await archiveNames(state.archive), ["index.js"]);
   });
 

@@ -1,17 +1,10 @@
 import type { ProblemTexts } from "./problem-text.js";
+import { CLOUDIGNORE_FIX } from "./problems-source-en.js";
 
 const LOGIN = "Run ajs-cloud login";
 
-const UNBUILDABLE_REASON =
-  "A deployment needs a Dockerfile, an AntelopeJS project or a Node app with a package.json.";
-const UNBUILDABLE_FIXES = [
-  "Add a Dockerfile, or a package.json with a start script",
-  "Or run the command from the app's own folder",
-];
 const BUILD_TIME_NAME_RULE =
   "A build-time variable is named in upper case ([A-Z_][A-Z0-9_]*) and is not a name the build reserves: BUILD_COMMAND, NODE_ENV, ANTELOPEJS_LAUNCH_ENV, BUILD_DATE, VCS_REF, VERSION, BUILDKIT_* and the proxy names (HTTP_PROXY, HTTPS_PROXY, FTP_PROXY, NO_PROXY, ALL_PROXY).";
-const BUILD_TIME_VALUE_RULE =
-  "A build-time value is one line of at most 1024 characters, without control characters.";
 const REPOSITORY_PATH_RULE =
   "The path is relative to the repository: letters, digits, dots, dashes and underscores, separated by a slash, 255 characters at most.";
 
@@ -111,7 +104,8 @@ export const EN: ProblemTexts = {
   },
   invalid_build_time_value: {
     title: "The value of {detail} cannot be a build argument",
-    reason: BUILD_TIME_VALUE_RULE,
+    reason:
+      "A build-time value is one line of at most 1024 characters, without control characters.",
     fixes: ["Shorten it to one line, or set it without --build-time"],
   },
   invalid_service_root: {
@@ -200,8 +194,12 @@ export const EN: ProblemTexts = {
   },
   unsupported_source: {
     title: "This folder cannot be built",
-    reason: UNBUILDABLE_REASON,
-    fixes: UNBUILDABLE_FIXES,
+    reason:
+      "A deployment needs a Dockerfile, an AntelopeJS project or a Node app with a package.json.",
+    fixes: [
+      "Add a Dockerfile, or a package.json with a start script",
+      "Or run the command from the app's own folder",
+    ],
   },
   workspace_not_ready: {
     title: "Your workspace is still being prepared",
@@ -265,11 +263,6 @@ export const EN: ProblemTexts = {
       "Or pass another endpoint with --api-url",
     ],
   },
-  "api.invalidSlug": {
-    title: "The project name is not valid",
-    reason:
-      "A project name has at least 2 lowercase letters, digits or dashes.",
-  },
   "api.slugTaken": {
     title: "A project already uses this name",
     fixes: [
@@ -292,23 +285,9 @@ export const EN: ProblemTexts = {
     title: "The workspace has reached its public hostname limit",
     fixes: ["Remove a public service, or upgrade the plan"],
   },
-  "api.invalidServiceName": {
-    title: "The service name is not valid",
-    reason: "A service name has lowercase letters, digits and dashes.",
-  },
   "api.serviceNameTaken": {
     title: "A service with this name already exists",
     fixes: ["Name the service another way"],
-  },
-  "api.invalidRootPath": {
-    title: "The root folder is not a folder inside the repository",
-    reason: REPOSITORY_PATH_RULE,
-    fixes: ["Pass it as --root web=apps/web"],
-  },
-  "api.invalidSharedPaths": {
-    title: "A shared path is not a path inside the repository",
-    reason: `${REPOSITORY_PATH_RULE} A service watches 20 shared paths at most.`,
-    fixes: ["Pass each one as --shared web=packages/ui"],
   },
   "api.notARepositorySource": {
     title: "This service does not build a repository",
@@ -318,11 +297,6 @@ export const EN: ProblemTexts = {
       "Link the service without --root and --shared",
       "Or point it at a repository in the console first",
     ],
-  },
-  "api.unbuildable": {
-    title: "This folder cannot be built",
-    reason: UNBUILDABLE_REASON,
-    fixes: UNBUILDABLE_FIXES,
   },
   "api.missingStartScript": {
     title: "package.json has no start script",
@@ -349,16 +323,7 @@ export const EN: ProblemTexts = {
   },
   "api.sourceTooLarge": {
     title: "The folder is too large to deploy",
-    fixes: [
-      "List what the build does not need in a .cloudignore, such as build output or test data",
-    ],
-  },
-  "api.lfsUnsupported": {
-    title: "Git LFS files are not supported yet",
-    fixes: [
-      "Add a Dockerfile that fetches them",
-      "Or store these files elsewhere",
-    ],
+    fixes: [CLOUDIGNORE_FIX],
   },
   "api.plainVariableLimit": {
     title: "The service holds more than {limit} plain variables",
@@ -385,11 +350,6 @@ export const EN: ProblemTexts = {
     reason: BUILD_TIME_NAME_RULE,
     fixes: ["Rename it, or set it without --build-time"],
   },
-  "api.buildTimeValue": {
-    title: "The value cannot be a build argument",
-    reason: BUILD_TIME_VALUE_RULE,
-    fixes: ["Shorten it to one line, or set it without --build-time"],
-  },
   "api.buildTimeLimit": {
     title: "The service has reached its build-time variable limit",
     reason:
@@ -409,24 +369,12 @@ export const EN: ProblemTexts = {
     title: "The variable name is not one the platform accepts",
     fixes: ["Name it like NEXT_PUBLIC_SITE_URL"],
   },
-  "api.emptyVariableValue": {
-    title: "A variable cannot have an empty value",
-    fixes: ["Give it a value, or remove it with ajs-cloud env unset"],
-  },
   "api.unreadableSource": {
     title: "The API could not read the uploaded source",
     reason: "The archive is unreadable, or holds entries the platform refuses.",
     fixes: [
       "Run ajs-cloud deploy again",
       "Or contact support if it keeps failing",
-    ],
-  },
-  "api.submodulesUnsupported": {
-    title: "Git submodules are not supported",
-    reason: "The upload never carries what a submodule points to.",
-    fixes: [
-      "Copy the submodule's files into the folder, or install it as a package",
-      "Then remove .gitmodules",
     ],
   },
   "api.infraUnavailable": {
@@ -452,14 +400,6 @@ export const EN: ProblemTexts = {
   "api.deploymentInProgress": {
     title: "A deployment is already in progress for this service",
     fixes: ["Follow it with ajs-cloud status, then try again"],
-  },
-  "api.nothingDeployed": {
-    title: "Nothing has been deployed to this service yet",
-    fixes: ["Run ajs-cloud deploy first"],
-  },
-  "api.plan": {
-    title: "Your current plan does not include this operation",
-    fixes: ["Upgrade the plan in the console"],
   },
   "api.sessionExpired": {
     title: "Your session has expired or was revoked",

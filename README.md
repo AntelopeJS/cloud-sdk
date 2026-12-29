@@ -48,37 +48,7 @@ The first `deploy` creates the project and its service, then prints the public U
 
 ## Use the SDK
 
-```ts
-import { CloudApi, CloudApiError } from "@antelopejs/cloud-sdk";
-
-const api = new CloudApi({ token: process.env.ANTELOPE_CLOUD_TOKEN! });
-try {
-  console.log(await api.listProjects());
-} catch (error) {
-  if (error instanceof CloudApiError) console.error(error.status, error.code);
-}
-```
-
 The [SDK README](sdk/README.md) covers device login, errors, idempotent project creation, services built from a repository, port and exposure, deployment listing, build logs, and the generated types.
-
-## Point at another API
-
-Both packages talk to the production API, `https://api.antelopejs.cloud`, by default. Neither package ships another address.
-
-To reach another deployment of the API from the SDK, pass its origin as `baseUrl`:
-
-```ts fragment
-const api = new CloudApi({ token, baseUrl: "https://api.example.test" });
-```
-
-To reach it from the CLI, pass `--api-url` or set `ANTELOPE_CLOUD_URL`. The flag wins over the variable. Log in against that API first, because a saved session belongs to the API it was opened on:
-
-```sh
-ajs cloud login --api-url https://api.example.test
-ANTELOPE_CLOUD_URL=https://api.example.test ajs cloud status
-```
-
-A command whose API differs from the one of the saved session stops before any request, with the error code `api_url_mismatch`.
 
 ## Develop
 

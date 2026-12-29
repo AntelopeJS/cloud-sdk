@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import type { IncomingMessage, ServerResponse } from "node:http";
 import { describe, test } from "node:test";
 import { CloudApiError } from "@antelopejs/cloud-sdk";
 import { describeApiError } from "../src/error-messages.js";
 import { jsonAt, parseJson } from "./json.js";
 import {
+  type Handler,
   fixture,
   requests,
   routes,
@@ -17,8 +17,6 @@ serveMockApi();
 
 const UPLOAD_PATH = "/api/cloud/services/service-web/source-deployments";
 const UPLOADS_BUSY = "cloud.errors.builds.uploads_busy";
-
-type Handler = (request: IncomingMessage, response: ServerResponse) => void;
 
 /** The API's refusal of a busy pod: answered before the body is read. */
 function busy(retryAfter: string): Handler {
@@ -38,7 +36,7 @@ function busyThenAccepted(times: number, retryAfter: string): Handler {
   return (request, response) => {
     if (refused >= times) return void accepted(request, response);
     refused += 1;
-    busy(retryAfter)(request, response);
+    return busy(retryAfter)(request, response);
   };
 }
 
