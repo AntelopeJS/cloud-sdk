@@ -1,4 +1,4 @@
-import { type CloudApi, CloudApiError } from "@antelopejs/cloud-sdk";
+import { CloudApiError } from "@antelopejs/cloud-sdk";
 import { CliError } from "./errors.js";
 import { format, message } from "./i18n.js";
 import {
@@ -7,16 +7,10 @@ import {
   windowText,
 } from "./maintenance-window.js";
 import { record, result } from "./output.js";
-import { type Service, serviceByName } from "./project.js";
-import { linkedContext } from "./session.js";
+import type { Service } from "./project.js";
+import { serviceTarget } from "./session.js";
 import { withTask } from "./tasks.js";
 import type { GlobalOptions, MaintenanceSetOptions, Runtime } from "./types.js";
-
-/** The client and the service of the linked project's production environment a command names. */
-interface ServiceTarget {
-  api: CloudApi;
-  service: Service;
-}
 
 /** The API's one answer for an app, and for a database the caller may not deploy. */
 const UNKNOWN_SERVICE = "cloud.errors.settings.unknown_service";
@@ -37,16 +31,6 @@ async function onDatabase<Result>(
     }
     throw error;
   }
-}
-
-async function serviceTarget(
-  runtime: Runtime,
-  options: GlobalOptions,
-  serviceName: string,
-): Promise<ServiceTarget> {
-  const { config, api } = await linkedContext(runtime, options);
-  const project = await api.readProject(config.project);
-  return { api, service: serviceByName(project, serviceName) };
 }
 
 /**

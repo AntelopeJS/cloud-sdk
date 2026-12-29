@@ -1,4 +1,5 @@
 import type { ProblemTexts } from "./problem-text.js";
+import { CLOUDIGNORE_FIX } from "./problems-source-fr.js";
 
 /** Refus d’un envoi : ceux de l’API, et celui du CLI sur son `--message`. */
 export const UPLOAD_FR: ProblemTexts = {
@@ -23,9 +24,7 @@ export const UPLOAD_FR: ProblemTexts = {
     title:
       "Une fois décompressé, ce dossier dépasse {limit} ou {files} fichiers",
     reason: "C’est le maximum qu’une source peut contenir.",
-    fixes: [
-      "Listez ce dont le build n’a pas besoin dans un .cloudignore, comme les sorties de build ou les données de test",
-    ],
+    fixes: [CLOUDIGNORE_FIX],
   },
   "api.uploadsBusy": {
     title: "La plateforme prépare déjà d’autres envois",

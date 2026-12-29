@@ -12,11 +12,6 @@
   "hooks": {
     "after:bump": "git add CHANGELOG.md && pnpm --workspace-root run sync && git add ../cli/README.md"
   },
-  "plugins": {
-    "release-it-changelogen": {
-      "disableVersion": true
-    }
-  },
   "npm": {
     "skipChecks": true
   }

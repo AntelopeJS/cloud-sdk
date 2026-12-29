@@ -6,20 +6,6 @@ import { CliError } from "./errors.js";
 import { format, type MessageKey, message } from "./i18n.js";
 import type { MaintenanceSetOptions } from "./types.js";
 
-/**
- * The days the API takes, Monday first: the SDK's `MAINTENANCE_WINDOW_DAYS`,
- * kept here so a usage error never loads the SDK.
- */
-export const WINDOW_DAYS = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-] as const satisfies readonly MaintenanceWindowDay[];
-
 /** The SDK's `MAINTENANCE_WINDOW_START_HOURS` and `MAINTENANCE_WINDOW_DURATION_HOURS`. */
 export const WINDOW_START_HOURS = { min: 0, max: 23 } as const;
 export const WINDOW_DURATION_HOURS = { min: 1, max: 4 } as const;
@@ -39,9 +25,13 @@ const DAY_NAMES: Record<MaintenanceWindowDay, MessageKey> = {
   sunday: "daySunday",
 };
 
+function isWindowDay(value: string): value is MaintenanceWindowDay {
+  return Object.hasOwn(DAY_NAMES, value);
+}
+
 function dayOf(text: string): MaintenanceWindowDay | undefined {
   const typed = text.trim().toLowerCase();
-  return WINDOW_DAYS.find((day) => day === typed);
+  return isWindowDay(typed) ? typed : undefined;
 }
 
 function wholeHoursOf(
@@ -54,18 +44,11 @@ function wholeHoursOf(
   return hours >= bounds.min && hours <= bounds.max ? hours : undefined;
 }
 
-/**
- * Whether the runtime knows a time zone by that name, as the API checks it.
- *
- * @param timeZone The name as typed, trimmed
- */
+/** Whether the runtime knows a time zone by that name, as the API checks it. */
 function isKnownTimeZone(timeZone: string): boolean {
-  if (timeZone === "") return false;
   try {
-    return (
-      new Intl.DateTimeFormat("en-GB", { timeZone }).resolvedOptions()
-        .timeZone !== ""
-    );
+    new Intl.DateTimeFormat("en-GB", { timeZone });
+    return true;
   } catch {
     return false;
   }
@@ -76,8 +59,6 @@ function isKnownTimeZone(timeZone: string): boolean {
  * case, a start hour from 0 to 23, a duration of 1 to 4 hours and a time zone
  * the runtime knows. Anything else is a usage error naming the value, before
  * any request.
- *
- * @param options The options of `services maintenance-window set`
  */
 export function parseMaintenanceWindow(
   options: MaintenanceSetOptions,
@@ -105,7 +86,6 @@ function clockHour(hour: number): string {
  * A window as a person reads it: `Sunday 02:00–05:00 (Europe/Brussels)`; one
  * that runs past midnight ends on the next day's hour.
  *
- * @param window The window
  * @param lang The language of the day's name
  */
 export function windowText(window: MaintenanceWindow, lang?: string): string {

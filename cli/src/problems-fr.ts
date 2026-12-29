@@ -1,17 +1,10 @@
 import type { ProblemTexts } from "./problem-text.js";
+import { CLOUDIGNORE_FIX } from "./problems-source-fr.js";
 
 const CONNEXION = "Lancez ajs-cloud login";
 
-const NON_CONSTRUCTIBLE_RAISON =
-  "Un déploiement demande un Dockerfile, un projet AntelopeJS ou une app Node avec un package.json.";
-const NON_CONSTRUCTIBLE_CORRECTIFS = [
-  "Ajoutez un Dockerfile, ou un package.json avec un script start",
-  "Ou lancez la commande depuis le dossier de l’app elle-même",
-];
 const REGLE_NOM_BUILD =
   "Une variable de build se nomme en majuscules ([A-Z_][A-Z0-9_]*) et n’est pas un nom que le build réserve : BUILD_COMMAND, NODE_ENV, ANTELOPEJS_LAUNCH_ENV, BUILD_DATE, VCS_REF, VERSION, BUILDKIT_* et les noms de proxy (HTTP_PROXY, HTTPS_PROXY, FTP_PROXY, NO_PROXY, ALL_PROXY).";
-const REGLE_VALEUR_BUILD =
-  "Une valeur de build tient sur une ligne de 1024 caractères au plus, sans caractère de contrôle.";
 const REGLE_CHEMIN_DEPOT =
   "Le chemin est relatif au dépôt : lettres, chiffres, points, tirets et tirets bas, séparés par une barre oblique, 255 caractères au plus.";
 
@@ -113,7 +106,8 @@ export const FR: ProblemTexts = {
   },
   invalid_build_time_value: {
     title: "La valeur de {detail} ne peut pas être un argument de build",
-    reason: REGLE_VALEUR_BUILD,
+    reason:
+      "Une valeur de build tient sur une ligne de 1024 caractères au plus, sans caractère de contrôle.",
     fixes: ["Ramenez-la à une ligne, ou définissez-la sans --build-time"],
   },
   invalid_service_root: {
@@ -205,8 +199,12 @@ export const FR: ProblemTexts = {
   },
   unsupported_source: {
     title: "Ce dossier ne peut pas être construit",
-    reason: NON_CONSTRUCTIBLE_RAISON,
-    fixes: NON_CONSTRUCTIBLE_CORRECTIFS,
+    reason:
+      "Un déploiement demande un Dockerfile, un projet AntelopeJS ou une app Node avec un package.json.",
+    fixes: [
+      "Ajoutez un Dockerfile, ou un package.json avec un script start",
+      "Ou lancez la commande depuis le dossier de l’app elle-même",
+    ],
   },
   workspace_not_ready: {
     title: "Votre espace de travail est toujours en préparation",
@@ -270,11 +268,6 @@ export const FR: ProblemTexts = {
       "Ou passez un autre point d’accès avec --api-url",
     ],
   },
-  "api.invalidSlug": {
-    title: "Le nom du projet n’est pas valide",
-    reason:
-      "Un nom de projet compte au moins 2 minuscules, chiffres ou tirets.",
-  },
   "api.slugTaken": {
     title: "Un projet porte déjà ce nom",
     fixes: [
@@ -297,23 +290,9 @@ export const FR: ProblemTexts = {
     title: "L’espace de travail a atteint sa limite de noms d’hôte publics",
     fixes: ["Retirez un service public, ou changez de forfait"],
   },
-  "api.invalidServiceName": {
-    title: "Le nom du service n’est pas valide",
-    reason: "Un nom de service se compose de minuscules, chiffres et tirets.",
-  },
   "api.serviceNameTaken": {
     title: "Un service porte déjà ce nom",
     fixes: ["Nommez le service autrement"],
-  },
-  "api.invalidRootPath": {
-    title: "Le dossier racine n’est pas un dossier du dépôt",
-    reason: REGLE_CHEMIN_DEPOT,
-    fixes: ["Passez-le ainsi : --root web=apps/web"],
-  },
-  "api.invalidSharedPaths": {
-    title: "Un chemin partagé n’est pas un chemin du dépôt",
-    reason: `${REGLE_CHEMIN_DEPOT} Un service surveille au plus 20 chemins partagés.`,
-    fixes: ["Passez chacun ainsi : --shared web=packages/ui"],
   },
   "api.notARepositorySource": {
     title: "Ce service ne construit pas de dépôt",
@@ -323,11 +302,6 @@ export const FR: ProblemTexts = {
       "Associez le service sans --root ni --shared",
       "Ou pointez-le d’abord vers un dépôt dans la console",
     ],
-  },
-  "api.unbuildable": {
-    title: "Ce dossier ne peut pas être construit",
-    reason: NON_CONSTRUCTIBLE_RAISON,
-    fixes: NON_CONSTRUCTIBLE_CORRECTIFS,
   },
   "api.missingStartScript": {
     title: "package.json n’a pas de script start",
@@ -371,11 +345,6 @@ export const FR: ProblemTexts = {
     reason: REGLE_NOM_BUILD,
     fixes: ["Renommez-la, ou définissez-la sans --build-time"],
   },
-  "api.buildTimeValue": {
-    title: "La valeur ne peut pas être un argument de build",
-    reason: REGLE_VALEUR_BUILD,
-    fixes: ["Ramenez-la à une ligne, ou définissez-la sans --build-time"],
-  },
   "api.buildTimeLimit": {
     title: "Le service a atteint sa limite de variables de build",
     reason:
@@ -395,10 +364,6 @@ export const FR: ProblemTexts = {
     title: "Le nom de la variable n’est pas accepté par la plateforme",
     fixes: ["Nommez-la comme NEXT_PUBLIC_SITE_URL"],
   },
-  "api.emptyVariableValue": {
-    title: "Une variable ne peut pas avoir une valeur vide",
-    fixes: ["Donnez-lui une valeur, ou supprimez-la avec ajs-cloud env unset"],
-  },
   "api.nodeVersionUnsupported": {
     title:
       "Aucune version de Node.js prise en charge ne correspond à {requested}",
@@ -410,16 +375,7 @@ export const FR: ProblemTexts = {
   },
   "api.sourceTooLarge": {
     title: "Le dossier est trop volumineux pour être déployé",
-    fixes: [
-      "Listez ce dont le build n’a pas besoin dans un .cloudignore, comme les sorties de build ou les données de test",
-    ],
-  },
-  "api.lfsUnsupported": {
-    title: "Les fichiers Git LFS ne sont pas encore pris en charge",
-    fixes: [
-      "Ajoutez un Dockerfile qui les récupère",
-      "Ou stockez ces fichiers ailleurs",
-    ],
+    fixes: [CLOUDIGNORE_FIX],
   },
   "api.unreadableSource": {
     title: "L’API n’a pas pu lire la source envoyée",
@@ -428,14 +384,6 @@ export const FR: ProblemTexts = {
     fixes: [
       "Relancez ajs-cloud deploy",
       "Ou contactez le support si cela se reproduit",
-    ],
-  },
-  "api.submodulesUnsupported": {
-    title: "Les sous-modules Git ne sont pas pris en charge",
-    reason: "L’envoi ne transporte jamais ce vers quoi pointe un sous-module.",
-    fixes: [
-      "Copiez les fichiers du sous-module dans le dossier, ou installez-le comme paquet",
-      "Puis supprimez .gitmodules",
     ],
   },
   "api.infraUnavailable": {
@@ -461,14 +409,6 @@ export const FR: ProblemTexts = {
   "api.deploymentInProgress": {
     title: "Un déploiement est déjà en cours pour ce service",
     fixes: ["Suivez-le avec ajs-cloud status, puis réessayez"],
-  },
-  "api.nothingDeployed": {
-    title: "Rien n’a encore été déployé sur ce service",
-    fixes: ["Lancez d’abord ajs-cloud deploy"],
-  },
-  "api.plan": {
-    title: "Votre forfait actuel n’inclut pas cette opération",
-    fixes: ["Changez de forfait dans la console"],
   },
   "api.sessionExpired": {
     title: "Votre session a expiré ou a été révoquée",

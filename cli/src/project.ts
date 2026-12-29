@@ -12,12 +12,6 @@ import type {
 
 export type Project = components["schemas"]["Project"];
 export type Service = components["schemas"]["Service"];
-
-interface ResolvedServicePath {
-  name: string;
-  resolved: string;
-}
-
 export type Environment = components["schemas"]["Environment"];
 
 /** Name of the environment `deploy` targets. */
@@ -107,7 +101,7 @@ export function selectedServiceNames(
   if (location === "") return Object.keys(config.services).sort();
   if (isOutside(root, resolve(cwd))) throw new CliError("outside_project");
   const matches = Object.entries(config.services)
-    .map(([name, service]): ResolvedServicePath => ({
+    .map(([name, service]) => ({
       name,
       resolved: resolve(root, service.path),
     }))

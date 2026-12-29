@@ -1,14 +1,11 @@
 import { InvalidApiResponseError } from "./api-error.js";
 import { boundedResponse } from "./bounded-response.js";
+import type { components } from "./generated/cloud-api.js";
 import { isRecord, isString } from "./guards.js";
 import { assertJson } from "./result.js";
 
 /** What the API answers to an accepted source upload. */
-export interface DeploymentReceipt {
-  deploymentId: string;
-  buildId: string;
-  status: "queued";
-}
+export type DeploymentReceipt = components["schemas"]["DeploymentReceipt"];
 
 /**
  * What an upload says of itself in the deployment history. A blank value is

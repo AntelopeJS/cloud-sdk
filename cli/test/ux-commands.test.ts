@@ -7,6 +7,7 @@ import { writeCredentials } from "../src/config.js";
 import { jsonAt, parseJson } from "./json.js";
 import { serverPort } from "./server.js";
 import {
+  activeBuildHistory,
   CONSOLE,
   HISTORY_PATH,
   PROJECT_PATH,
@@ -155,19 +156,7 @@ describe("C7: help, version and session commands", () => {
 describe("C8: status of a deployment on its way", () => {
   test("reports a queued first deployment instead of not deployed", async () => {
     const current = await fixture();
-    routes[HISTORY_PATH] = reply(200, {
-      revisions: [],
-      desiredRevisionId: null,
-      activeBuilds: [
-        {
-          id: "build-1",
-          deploymentId: "deployment-1",
-          status: "queued",
-          queuePosition: 2,
-          createdAt: "2026-09-29T10:00:00Z",
-        },
-      ],
-    });
+    routes[HISTORY_PATH] = reply(200, activeBuildHistory("queued"));
     await run(current.runtime, ["status"]);
     assert.deepEqual(current.output, [
       "web\tdeploying (queued, position in queue: 2)\thttps://web.example.test",

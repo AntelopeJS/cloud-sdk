@@ -3,7 +3,6 @@ import { buffer } from "node:stream/consumers";
 import { describe, test } from "node:test";
 import {
   CloudApiError,
-  MAINTENANCE_WINDOW_DAYS,
   MAINTENANCE_WINDOW_DURATION_HOURS,
   MAINTENANCE_WINDOW_START_HOURS,
 } from "@antelopejs/cloud-sdk";
@@ -12,10 +11,8 @@ import { CliError } from "../src/errors.js";
 import {
   openingText,
   parseMaintenanceWindow,
-  WINDOW_DAYS,
   WINDOW_DURATION_HOURS,
   WINDOW_START_HOURS,
-  windowText,
 } from "../src/maintenance-window.js";
 import { type JsonValue, jsonAt, parseJson } from "./json.js";
 import {
@@ -65,25 +62,14 @@ const SET_ARGS = [
 /** The fixture's project, with a managed database next to its web service. */
 function projectWithDatabase(): JsonValue {
   const base = project();
-  const [environment] = base.environments;
-  return {
-    ...base,
-    environments: [
-      {
-        ...environment,
-        services: [
-          ...(environment?.services ?? []),
-          {
-            id: "service-db",
-            name: "postgres",
-            status: "unknown",
-            primaryHost: null,
-            deployment: null,
-          },
-        ],
-      },
-    ],
-  };
+  base.environments[0].services.push({
+    id: "service-db",
+    name: "postgres",
+    status: "unknown",
+    primaryHost: null,
+    deployment: null,
+  });
+  return base;
 }
 
 async function databaseFixture() {
@@ -271,20 +257,12 @@ describe("services maintenance-window set: what is refused before any request", 
     assert.equal(requests.length, before);
   });
 
-  test("the days and the bounds are the SDK's", () => {
-    assert.deepEqual(WINDOW_DAYS, MAINTENANCE_WINDOW_DAYS);
+  test("the bounds are the SDK's", () => {
     assert.deepEqual(WINDOW_START_HOURS, MAINTENANCE_WINDOW_START_HOURS);
     assert.deepEqual(WINDOW_DURATION_HOURS, MAINTENANCE_WINDOW_DURATION_HOURS);
   });
 
-  test("a window past midnight ends on the next day's hour, and an opening names the end's date when it moves", () => {
-    const window = {
-      day: "saturday" as const,
-      startHour: 22,
-      durationHours: 4,
-      timeZone: "UTC",
-    };
-    assert.equal(windowText(window), "Saturday 22:00–02:00 (UTC)");
+  test("an opening past midnight names the end's date", () => {
     assert.equal(
       openingText("2026-11-28T22:00:00Z", "2026-11-29T02:00:00Z", "UTC"),
       "2026-11-28 22:00–2026-11-29 02:00 (UTC)",

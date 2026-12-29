@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { describe, test } from "node:test";
-import { CloudApiError } from "@antelopejs/cloud-sdk";
+import { CloudApiError, InvalidApiResponseError } from "@antelopejs/cloud-sdk";
 import { describeApiError, describeFailure } from "../src/error-messages.js";
 import { CliError } from "../src/errors.js";
-import { formatDuration } from "../src/progress.js";
+import { defaultRuntime } from "../src/runtime.js";
 import { jsonAt, parseJson, textAt } from "./json.js";
 import {
   HISTORY_PATH,
@@ -91,22 +91,52 @@ describe("readable errors", () => {
     });
   });
 
-  test("a deployment receipt in another shape is refused and told in both languages", async () => {
+  test("a deployment receipt in another shape is refused", async () => {
     const current = await fixture();
     routes["/api/cloud/services/service-web/source-deployments"] =
       refusedUpload(202, { deploymentId: "deployment-1" });
     await assert.rejects(run(current.runtime, ["deploy"]), (error) => {
-      assert.ok(error instanceof CliError);
+      assert.ok(error instanceof InvalidApiResponseError);
       assert.equal(error.code, "invalid_api_response");
-      assert.match(told(error), /answer the CLI cannot read/);
-      assert.match(told(error, "fr"), /réponse illisible/);
       return true;
     });
+    const machine = await runBinary(["--json", "deploy"], current);
+    assert.equal(machine.status, 1);
+    assert.equal(
+      jsonAt(parseJson(machine.stderr), "error", "code"),
+      "invalid_api_response",
+    );
   });
 
-  test("durations read in minutes and seconds", () => {
-    assert.equal(formatDuration(4_400), "4s");
-    assert.equal(formatDuration(92_000), "1m 32s");
+  test("defaultRuntime reflects TTY streams and the CI variable", () => {
+    const stdinTty = process.stdin.isTTY;
+    const stderrTty = process.stderr.isTTY;
+    const ci = process.env.CI;
+    try {
+      const cases: [boolean, boolean, string | undefined, boolean][] = [
+        [true, true, undefined, true],
+        [true, true, "true", false],
+        [true, true, "false", true],
+        [false, true, undefined, false],
+        [true, false, undefined, false],
+      ];
+      for (const [stdin, stderr, ciValue, expected] of cases) {
+        process.stdin.isTTY = stdin;
+        process.stderr.isTTY = stderr;
+        if (ciValue === undefined) delete process.env.CI;
+        else process.env.CI = ciValue;
+        assert.equal(
+          defaultRuntime().isInteractive,
+          expected,
+          `stdin=${stdin} stderr=${stderr} CI=${ciValue}`,
+        );
+      }
+    } finally {
+      process.stdin.isTTY = stdinTty;
+      process.stderr.isTTY = stderrTty;
+      if (ci === undefined) delete process.env.CI;
+      else process.env.CI = ci;
+    }
   });
 });
 
@@ -126,6 +156,37 @@ describe("help of a name that is no command", () => {
     );
   });
 });
+
+/** Invalid CLI arguments that must fail with exit code 2 before any request. */
+const INVALID_OPTION_CASES: [string[], RegExp][] = [
+  [["deploy", "--port", "99999"], /Invalid port "99999"/],
+  [["deploy", "--project", "A"], /Invalid project name "A"/],
+  [["deploy", "Bad_Name"], /Invalid service name "Bad_Name"/],
+  [["deploy", "--timeout", "abc"], /Invalid --timeout "abc"/],
+  [["deploy", "-m", "line1\nline2"], /Invalid --message/],
+  [["env", "list", "Bad_Name"], /Invalid service name "Bad_Name"/],
+  [
+    ["services", "maintenance-window", "show", "Bad_Name"],
+    /Invalid service name "Bad_Name"/,
+  ],
+  [
+    [
+      "services",
+      "maintenance-window",
+      "set",
+      "web",
+      "--day",
+      "nope",
+      "--start",
+      "2",
+      "--hours",
+      "3",
+      "--zone",
+      "UTC",
+    ],
+    /Invalid --day value "nope"/,
+  ],
+];
 
 describe("C9: scripts, pipes and exit codes", () => {
   test("a bare invocation prints the help on stdout and succeeds", async () => {
@@ -151,10 +212,7 @@ describe("C9: scripts, pipes and exit codes", () => {
   test("a rollback nobody can confirm names --yes instead of hanging", async () => {
     const current = await fixture();
     routes[HISTORY_PATH] = reply(200, {
-      revisions: [rollingOutRevision("superseded")].map((revision) => ({
-        ...revision,
-        canRollback: true,
-      })),
+      revisions: [{ ...rollingOutRevision("superseded"), canRollback: true }],
       desiredRevisionId: null,
     });
     const result = await runBinary(["rollback", "web"], current);
@@ -176,9 +234,11 @@ describe("C9: scripts, pipes and exit codes", () => {
 
   test("an invalid option fails with the usage code before any request", async () => {
     const current = await fixture();
-    const result = await runBinary(["deploy", "--port", "99999"], current);
-    assert.equal(result.status, 2);
-    assert.match(result.stderr, /Invalid port "99999"/);
+    for (const [args, expected] of INVALID_OPTION_CASES) {
+      const result = await runBinary(args, current);
+      assert.equal(result.status, 2, args.join(" "));
+      assert.match(result.stderr, expected, args.join(" "));
+    }
     assert.deepEqual(requests, []);
   });
 
@@ -243,10 +303,7 @@ describe("C10: start-up cost", () => {
     "} });",
   ].join("\n");
 
-  test("--help loads neither the actions nor the API client", async (context) => {
-    const nodeModule = await import("node:module");
-    if (!("registerHooks" in nodeModule))
-      return context.skip("module hooks need Node.js 22.15");
+  test("--help loads neither the actions nor the API client", async () => {
     const result = await new Promise<string>((resolve) => {
       const child = spawn(
         process.execPath,

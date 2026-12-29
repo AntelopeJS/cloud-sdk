@@ -17,13 +17,7 @@ export type ConsoleTarget = {
   deployment?: string;
 };
 
-/**
- * The absolute URL of a console page.
- *
- * @param consoleUrl Console origin saved at login
- * @param page Which page
- * @param target Project, and the service or deployment the page shows
- */
+/** The absolute URL of a console page. */
 export function consoleUrl(
   consoleUrl: string,
   page: ConsolePage,

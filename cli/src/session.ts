@@ -6,6 +6,7 @@ import {
   readProjectConfig,
 } from "./config.js";
 import { CliError } from "./errors.js";
+import { type Service, serviceByName } from "./project.js";
 import type { Credentials, GlobalOptions, Runtime } from "./types.js";
 import { normalizedApiUrl } from "./validation.js";
 
@@ -99,4 +100,15 @@ export async function linkedContext(
   if (credentials.workspace !== config.workspace)
     throw new CliError("workspace_mismatch");
   return { root, config, credentials, api: cloudApi(credentials) };
+}
+
+/** The client and the service of the linked project's production environment a command names. */
+export async function serviceTarget(
+  runtime: Runtime,
+  options: GlobalOptions,
+  serviceName: string,
+): Promise<{ api: CloudApi; service: Service }> {
+  const { config, api } = await linkedContext(runtime, options);
+  const project = await api.readProject(config.project);
+  return { api, service: serviceByName(project, serviceName) };
 }

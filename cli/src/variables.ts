@@ -3,17 +3,10 @@ import { CliError } from "./errors.js";
 import type { EnvSetOptions } from "./types.js";
 
 /** One variable as `env list` reports it: the API's row, with the name of its service. */
-export interface VariableRow {
+export type VariableRow = EnvironmentVariable & {
   service: string;
-  serviceId: string;
-  key: string;
-  secret: boolean;
-  /** The value in clear; null for a secret, or a wired value that is not available. */
-  value: string | null;
-  /** Also handed to the builds as a build argument, where its value is public. */
   buildTime: boolean;
-  origin: EnvironmentVariable["origin"];
-}
+};
 
 /** A `KEY=value` argument, split. */
 export interface VariableAssignment {
@@ -50,8 +43,6 @@ const CONTROL_CHARACTER = /\p{Cc}/u;
 /**
  * Whether the API would accept a name as a build argument: the template's
  * alphabet, and not one the platform or BuildKit reserves.
- *
- * @param name The variable's name
  */
 function isBuildArgumentName(name: string): boolean {
   return (
@@ -64,12 +55,9 @@ function isBuildArgumentName(name: string): boolean {
 /**
  * Whether the API would accept a value as a build argument: one line of at
  * most 1024 characters, without control characters.
- *
- * @param value The variable's value
  */
 function isBuildArgumentValue(value: string): boolean {
   return (
-    value.length > 0 &&
     !CONTROL_CHARACTER.test(value) &&
     Array.from(value).length <= MAX_BUILD_ARGUMENT_VALUE_LENGTH
   );
@@ -100,9 +88,6 @@ export function assertVariableArgument(
  * held to the build-argument rules here, so a value the API would refuse is a
  * usage error and never a request. A refusal names the key, never the value,
  * which may be a secret.
- *
- * @param text The argument as typed
- * @param options The options of `env set`
  */
 export function parseVariableAssignment(
   text: string,
@@ -126,9 +111,6 @@ export function parseVariableAssignment(
  * otherwise (the API refuses the mark on a secret), the mark only when one of
  * `--build-time` and `--no-build-time` was given, so a held variable keeps its
  * own otherwise.
- *
- * @param assignment The variable and its value
- * @param options The options of `env set`
  */
 export function variableWriteOf(
   assignment: VariableAssignment,

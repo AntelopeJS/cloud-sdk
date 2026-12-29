@@ -1,12 +1,8 @@
-import type { ProblemText, ProblemTexts } from "./problem-text.js";
+import type { ProblemTexts } from "./problem-text.js";
 
-const CLOUDIGNORE_FIX =
+export const CLOUDIGNORE_FIX =
   "List what the build does not need in a .cloudignore, such as build output or test data";
 const UPGRADE_FIX = "Or upgrade the plan in the console";
-const ARCHIVE_TOO_LARGE: ProblemText = {
-  title: "The archive exceeds 95 MiB",
-  fixes: [CLOUDIGNORE_FIX],
-};
 
 /** A folder over the bounds of an upload, found before or after it is sent. */
 export const SOURCE_EN: ProblemTexts = {
@@ -52,8 +48,9 @@ export const SOURCE_EN: ProblemTexts = {
     fixes: [CLOUDIGNORE_FIX],
   },
   source_archive_too_large: {
-    ...ARCHIVE_TOO_LARGE,
+    title: "The archive exceeds 95 MiB",
     reason: "Compressed, the folder weighs {detail}.",
+    fixes: [CLOUDIGNORE_FIX],
   },
   "api.archiveTooLarge": {
     title: "The upload is larger than the API accepts",

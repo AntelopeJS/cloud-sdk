@@ -9,8 +9,7 @@ import { type MessageKey, message } from "./i18n.js";
 import { isNetworkFailure, isServerFault } from "./network.js";
 import { result } from "./output.js";
 import { printableLines } from "./printable.js";
-import { serviceByName } from "./project.js";
-import { linkedContext } from "./session.js";
+import { serviceTarget } from "./session.js";
 import type { GlobalOptions, LogsOptions, Runtime } from "./types.js";
 
 const MAX_LOG_RECONNECT_DELAY_MS = 5_000;
@@ -93,11 +92,7 @@ export async function logs(
   serviceName: string,
   logsOptions: LogsOptions = {},
 ): Promise<void> {
-  const { config, api } = await linkedContext(runtime, options);
-  const service = serviceByName(
-    await api.readProject(config.project),
-    serviceName,
-  );
+  const { api, service } = await serviceTarget(runtime, options, serviceName);
   const reconnection: Reconnection = { wasLive: false, refusalDelay: null };
   const read: LogRead = {
     runtime,

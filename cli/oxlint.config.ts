@@ -4,8 +4,6 @@ import {
 } from "@antelopejs/tooling-configs/oxc/lint";
 import { defineConfig } from "oxlint";
 
-const GENERATED_PATTERNS = ["src/generated/**"];
-
 /**
  * node:test runs every `describe` and `test` it registers and reports their
  * failures itself, so the promises they return are not left floating.
@@ -42,7 +40,7 @@ const BIOME_ERRORS = {
 
 export default defineConfig({
   extends: [antelopePreset()],
-  ignorePatterns: [...ANTELOPE_IGNORE_PATTERNS, ...GENERATED_PATTERNS],
+  ignorePatterns: [...ANTELOPE_IGNORE_PATTERNS],
   rules: {
     ...BIOME_ERRORS,
     "eslint/no-console": "error",

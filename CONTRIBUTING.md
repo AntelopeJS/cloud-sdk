@@ -1,7 +1,5 @@
 # Contributing to AntelopeJS
 
-Thank you for helping improve AntelopeJS.
-
 ## Before you start
 
 - Search existing issues and discussions before opening a new one.
@@ -44,9 +42,5 @@ the default branch.
 
 ## Releases
 
-Releases are published from GitHub Actions: the `latest` channel by the release
-train from the default branch, and the `next` channel by a maintainer who
-dispatches a preview from the default branch or a `work/*` branch. A push
-publishes nothing. See the organization-wide
-[release channels guide](https://github.com/AntelopeJS/.github/blob/main/CONTRIBUTING.md#release-channels)
-for how prereleases and stable fixes are handled.
+See [Release](README.md#release) in the README and the organization-wide
+[release channels guide](https://github.com/AntelopeJS/.github/blob/main/CONTRIBUTING.md#release-channels).

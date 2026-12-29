@@ -48,7 +48,7 @@ export function progressData(event: SseEvent): ProgressData {
 }
 
 /** `1m 05s`, `42s`: short enough for a status line. */
-export function formatDuration(milliseconds: number): string {
+function formatDuration(milliseconds: number): string {
   const seconds = Math.max(Math.round(milliseconds / SECOND_MS), 0);
   const minutes = Math.floor(seconds / MINUTE_S);
   const rest = seconds % MINUTE_S;
@@ -56,7 +56,7 @@ export function formatDuration(milliseconds: number): string {
   return `${minutes}m ${String(rest).padStart(2, "0")}s`;
 }
 
-function phaseLabel(phase: string, lang?: string): string {
+export function phaseLabel(phase: string, lang?: string): string {
   const key = PHASE_LABELS.get(phase);
   return key ? message(key, lang) : phase;
 }

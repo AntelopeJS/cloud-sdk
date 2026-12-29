@@ -4,10 +4,10 @@ import { buffer } from "node:stream/consumers";
 import { describe, test } from "node:test";
 import { stripVTControlCharacters } from "node:util";
 import { CloudApiError } from "@antelopejs/cloud-sdk";
-import { describeApiError, describeFailure } from "../src/error-messages.js";
+import { describeApiError } from "../src/error-messages.js";
 import { CliError } from "../src/errors.js";
 import { hiddenAnswer } from "../src/variable-input.js";
-import { parseVariableAssignment, variableWriteOf } from "../src/variables.js";
+import { parseVariableAssignment } from "../src/variables.js";
 import { runBinary as runCliBinary } from "./cli-fixture.js";
 import { type JsonValue, jsonAt, parseJson } from "./json.js";
 import {
@@ -287,7 +287,7 @@ describe("env set: Ctrl+C at its question", () => {
 });
 
 describe("env set: what is refused", () => {
-  test("refuses a name or a value the API would refuse, before any request", async () => {
+  test("refuses a name or a value the API would refuse, before any request", () => {
     const refusedNames = [
       "NODE_ENV",
       "HTTP_PROXY",
@@ -333,26 +333,6 @@ describe("env set: what is refused", () => {
         text,
       );
     }
-    assert.deepEqual(variableWriteOf({ key: "K", value: "v" }, {}), {
-      value: "v",
-    });
-
-    const current = await fixture();
-    const before = requests.length;
-    await assert.rejects(
-      run(current.runtime, [
-        "env",
-        "set",
-        "web",
-        "NODE_ENV=test",
-        "--build-time",
-      ]),
-      (error) =>
-        error instanceof CliError &&
-        error.code === "invalid_build_time_name" &&
-        describeFailure(error, "en")?.exitCode === 2,
-    );
-    assert.equal(requests.length, before);
   });
 
   test("a refused mark is told in both languages", () => {

@@ -60,13 +60,7 @@ describe("service deployment history", () => {
       urls[0],
       "https://api.antelopejs.cloud/api/cloud/services/svc%2F1/deployments",
     );
-    const [built, pulled] = answer.revisions;
-    assert.equal(built?.createdAt, "2026-11-10T09:30:00.000Z");
-    assert.equal(built?.origin, "build");
-    assert.equal(built?.build?.commit, "e7b1d09");
-    assert.equal(built?.build?.durationSeconds, 84);
-    assert.equal(pulled?.origin, "image");
-    assert.equal(pulled?.build, null);
+    assert.deepEqual(answer, history);
   });
 });
 
