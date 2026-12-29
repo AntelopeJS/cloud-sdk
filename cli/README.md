@@ -411,6 +411,6 @@ README and `package.json`.
 | Package                 | Supported | Tested with |
 | ----------------------- | --------- | ----------- |
 | `@antelopejs/cloud-sdk` | `~0.3.2`  | `0.3.2`     |
-| `@antelopejs/core`      | `~1.27.0` | `1.27.0`    |
+| `@antelopejs/core`      | `~1.27.0` | `1.27.2`    |
 
 <!-- antelopejs-docs-compat:end -->
