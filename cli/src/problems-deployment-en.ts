@@ -68,6 +68,11 @@ export const DEPLOYMENT_EN: ProblemTexts = {
     reason: "Nothing was deployed: deploy again.",
     fixes: [DEPLOY_AGAIN],
   },
+  "api.changeInterrupted": {
+    title: "The platform was interrupted during this change",
+    reason:
+      "It may not have been applied: check the version and the settings of the service, then try again.",
+  },
   "api.imageNotDeployed": {
     title: "The build succeeded, but the platform could not deploy its image",
     reason: "Your code is not the cause: deploy again.",

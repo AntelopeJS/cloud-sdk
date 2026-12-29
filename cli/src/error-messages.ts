@@ -138,6 +138,7 @@ const API_PROBLEMS = new Map<string, string>([
   ["cloud.errors.builds.submit_timed_out", "api.buildTimedOut"],
   ["cloud.errors.builds.workflow_missing", "api.buildLost"],
   ["cloud.errors.builds.interrupted", "api.buildInterrupted"],
+  ["cloud.errors.deploy.interrupted", "api.changeInterrupted"],
   ["cloud.errors.builds.settlement_failed", "api.imageNotDeployed"],
   ["cloud.errors.deploy.revision_not_found", "api.revisionNotFound"],
   ["cloud.errors.deploy.rollback_target_is_desired", "api.revisionIsCurrent"],
