@@ -28,6 +28,13 @@ const REFUSALS: [number, string, Record<string, string>, RegExp, RegExp][] = [
   [409, "builds.quota_exhausted", {}, /build allowance/, /quota .*build/],
   [409, "services.app_name_taken", {}, /name/, /nom/],
   [422, "infra.rejected", {}, /as it is/, /en l’état/],
+  [
+    409,
+    "deploy.interrupted",
+    {},
+    /may not have been applied/,
+    /pas été appliqué/,
+  ],
   [404, "deploy.revision_not_found", {}, /revision/, /révision/],
   [409, "deploy.rollback_target_is_desired", {}, /already/, /déjà/],
   [409, "deploy.revision_not_replayable", {}, /again/, /à nouveau/],

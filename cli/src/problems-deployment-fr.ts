@@ -71,6 +71,11 @@ export const DEPLOYMENT_FR: ProblemTexts = {
     reason: "Rien n’a été déployé : redéployez.",
     fixes: [REDEPLOYER],
   },
+  "api.changeInterrupted": {
+    title: "La plateforme a été interrompue pendant ce changement",
+    reason:
+      "Il n’a peut-être pas été appliqué : vérifiez la version et les réglages du service, puis réessayez.",
+  },
   "api.imageNotDeployed": {
     title:
       "Le build a réussi, mais la plateforme n’a pas pu déployer son image",
