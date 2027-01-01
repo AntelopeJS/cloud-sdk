@@ -54,7 +54,7 @@
   },
   "devDependencies": {
     "@antelopejs/tooling-configs": "~0.13.0",
-    "@types/node": "^22.20.7",
+    "@types/node": "^24.19.5",
     "openapi-typescript": "^7.9.1",
     "oxfmt": "^0.84.0",
     "oxlint": "1.99.0",
